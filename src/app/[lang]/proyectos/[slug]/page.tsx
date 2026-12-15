@@ -115,6 +115,16 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               base={project.likesBase}
               size="lg"
             />
+            {isSafeExternalUrl(project.productUrl) ? (
+              <a
+                href={project.productUrl}
+                {...EXTERNAL_LINK_PROPS}
+                className="btn btn-primary h-12 px-6"
+              >
+                {lang === 'es' ? 'Abrir producto' : 'Open product'}
+                <ArrowUpRight className="size-4" aria-hidden="true" />
+              </a>
+            ) : null}
             {isSafeExternalUrl(project.demoUrl) ? (
               <a
                 href={project.demoUrl}
