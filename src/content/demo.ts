@@ -219,6 +219,7 @@ type DemoProjectSource = Omit<
 const base = {
   _updatedAt: '2026-11-01T00:00:00Z',
   demoUrl: null,
+  productUrl: null,
   codeUrl: 'https://github.com/dii-yeferson',
   videoUrl: null,
   video: null,
