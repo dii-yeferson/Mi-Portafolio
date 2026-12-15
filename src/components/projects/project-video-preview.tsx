@@ -1,7 +1,7 @@
 'use client'
 
 import { Volume2, VolumeX } from 'lucide-react'
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type MouseEvent } from 'react'
 
 import type { Locale } from '@/i18n/config'
 import type { ProjectVideo } from '@/lib/content/types'
@@ -52,7 +52,7 @@ export function ProjectVideoPreview({
     }
   }, [isVisible])
 
-  function toggleSound(event: React.MouseEvent<HTMLButtonElement>) {
+  function toggleSound(event: MouseEvent<HTMLButtonElement>) {
     event.preventDefault()
     event.stopPropagation()
     const nextMuted = !muted
