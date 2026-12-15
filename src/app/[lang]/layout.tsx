@@ -44,7 +44,7 @@ const jetbrainsMono = localFont({
   adjustFontFallback: false,
 })
 
-export const dynamicParams = false
+export const dynamicParams = true
 
 export function generateStaticParams() {
   return LOCALES.map((lang) => ({ lang }))
