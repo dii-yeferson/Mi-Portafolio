@@ -288,6 +288,7 @@ function toProjectSummary(row: ProjectRow, lang: Locale): ProjectSummary {
     featured: row.featured,
     likesBase: row.likes_base,
     demoUrl: nullableString(data.demoUrl),
+    productUrl: nullableString(data.productUrl),
     codeUrl: nullableString(data.codeUrl),
     coverImage: contentImage(data.coverImage),
     video: projectVideo(data.videoAsset),
