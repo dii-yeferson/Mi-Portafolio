@@ -4,6 +4,7 @@ import Link from 'next/link'
 import { LikeButton } from '@/components/likes/like-button'
 import { ProjectCover } from '@/components/project-cover'
 import { ContentImageView } from '@/components/content-image'
+import { ProjectVideoPreview } from '@/components/projects/project-video-preview'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { projectCategoryLabel } from '@/i18n/labels'
@@ -24,11 +25,17 @@ function Cover({
   project,
   sizes,
   large = false,
+  lang,
 }: {
   project: ProjectCardData
   sizes: string
   large?: boolean
+  lang: Locale
 }) {
+  if (project.video) {
+    return <ProjectVideoPreview video={project.video} title={project.title} lang={lang} />
+  }
+
   return hasImageAsset(project.coverImage) ? (
     <ContentImageView
       image={project.coverImage}
@@ -56,7 +63,7 @@ export function ProjectCard({ project, lang }: { project: ProjectCardData; lang:
   return (
     <article className="surface-card liquid card-hover spotlight group flex h-full flex-col overflow-hidden">
       <div className="relative aspect-[16/10] overflow-hidden border-b border-line">
-        <Cover project={project} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        <Cover project={project} lang={lang} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
         {project.featured ? (
           <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-champagne/40 bg-black/55 px-2.5 py-1 text-sm font-extrabold text-[#ead3a2] backdrop-blur-md">
             <Star className="size-3 fill-current" aria-hidden="true" />
@@ -115,7 +122,7 @@ export function FeaturedProject({ project, lang }: { project: ProjectCardData; l
   return (
     <article className="border-aurora liquid spotlight group relative grid overflow-hidden rounded-[1.75rem] shadow-[0_40px_80px_-50px_rgb(var(--accent-rgb)/0.32)] lg:grid-cols-[1.2fr_1fr]">
       <div className="relative aspect-[16/10] overflow-hidden lg:aspect-auto lg:min-h-[26rem]">
-        <Cover project={project} sizes="(min-width: 1024px) 55vw, 100vw" large />
+        <Cover project={project} lang={lang} sizes="(min-width: 1024px) 55vw, 100vw" large />
         <span className="pointer-events-none absolute inset-0 bg-linear-to-r from-transparent via-transparent to-surface/90 max-lg:hidden" />
         <LikeButton
           slug={project.slug}
