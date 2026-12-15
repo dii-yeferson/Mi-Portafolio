@@ -36,6 +36,9 @@ import {
 
 type ProjectPageProps = PageProps<'/[lang]/proyectos/[slug]'>
 
+/** Permite resolver slugs publicados después del build; el layout de idioma los excluye por defecto. */
+export const dynamicParams = true
+
 /** Pre-renderiza los proyectos publicados; los nuevos se generan bajo demanda (ISR). */
 export async function generateStaticParams() {
   const projects = await getProjectSlugs()
