@@ -83,6 +83,7 @@ export type ProjectSummary = {
   demoUrl: string | null
   codeUrl: string | null
   coverImage: ContentImage | null
+  video?: ProjectVideo | null
 }
 
 export type ProjectVideo = {
