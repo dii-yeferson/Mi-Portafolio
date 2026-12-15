@@ -37,6 +37,7 @@ export function ProjectVideoPlayer({
       style={{
         aspectRatio: video.aspectRatio,
         maxWidth: video.aspectRatio < 0.85 ? 'min(100%, 22rem)' : video.aspectRatio < 1.1 ? 'min(100%, 36rem)' : '100%',
+        maxHeight: video.aspectRatio < 0.85 ? '80svh' : undefined,
       }}
     >
       <video
