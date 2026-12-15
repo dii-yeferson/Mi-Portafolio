@@ -18,19 +18,28 @@ test('GET /api/health responde ok sin caché', async ({ request }) => {
 
 test.describe('POST /api/revalidate', () => {
   test('rechaza peticiones sin firma', async ({ request }) => {
-    const response = await request.post('/api/revalidate', { data: { _type: 'project' } })
+    const response = await request.post('/api/revalidate', { data: { tags: ['project'] } })
     expect(response.status()).toBe(401)
   })
 
   test('rechaza firmas inválidas', async ({ request }) => {
     const response = await request.post('/api/revalidate', {
-      data: { _type: 'project' },
-      headers: { [SIGNATURE_HEADER_NAME]: `t=${Date.now()},v1=firma-falsa` },
+      data: { tags: ['project'] },
+      headers: { authorization: 'Bearer firma-falsa' },
     })
     expect(response.status()).toBe(401)
   })
 
-  test('revalida la etiqueta del documento con una firma válida', async ({ request }) => {
+  test('revalida etiquetas con el secreto Bearer del CMS', async ({ request }) => {
+    const response = await request.post('/api/revalidate', {
+      data: { tags: ['project'] },
+      headers: { authorization: `Bearer ${E2E_REVALIDATE_SECRET}` },
+    })
+    expect(response.status()).toBe(200)
+    expect(await response.json()).toMatchObject({ revalidated: true, tags: ['project'] })
+  })
+
+  test('mantiene la revalidación del webhook HMAC de Sanity', async ({ request }) => {
     const body = JSON.stringify({ _type: 'project', _id: 'e2e-project' })
     const signature = await encodeSignatureHeader(body, Date.now(), E2E_REVALIDATE_SECRET)
     const response = await request.post('/api/revalidate', {
@@ -93,14 +102,25 @@ test.describe('GET /api/search', () => {
 test('GET /cv sin CV: los navegadores vuelven a la sección de contacto', async ({ request }) => {
   const response = await request.get('/cv', { maxRedirects: 0, headers: { accept: 'text/html' } })
   expect(response.status()).toBe(307)
-  expect(response.headers()['location']).toMatch(/\/(cdn\.sanity\.io\/.+\.pdf|#contacto)/)
+  const location = new URL(response.headers()['location'] ?? '', 'http://localhost')
+  if (location.hash) {
+    expect(location.hash).toBe('#contacto')
+  } else {
+    expect(
+      location.hostname === 'cdn.sanity.io' ||
+        location.pathname.startsWith('/storage/v1/object/public/site-media/documents/'),
+    ).toBe(true)
+  }
 })
 
-test('GET /cv descarga el PDF de Sanity o responde 404 si no hay CV', async ({ request }) => {
+test('GET /cv descarga el PDF o responde 404 si no hay CV', async ({ request }) => {
   const response = await request.get('/cv', { maxRedirects: 0 })
   if (response.status() === 307) {
     const location = new URL(response.headers()['location'] ?? '')
-    expect(location.hostname).toBe('cdn.sanity.io')
+    expect(
+      location.hostname === 'cdn.sanity.io' ||
+        location.pathname.startsWith('/storage/v1/object/public/site-media/documents/'),
+    ).toBe(true)
     expect(location.searchParams.get('dl')).toMatch(/\.pdf$/)
   } else {
     expect(response.status()).toBe(404)
@@ -110,8 +130,15 @@ test('GET /cv descarga el PDF de Sanity o responde 404 si no hay CV', async ({ r
 test('robots.txt bloquea el Studio y la API, y enlaza el sitemap', async ({ request }) => {
   const body = await (await request.get('/robots.txt')).text()
   expect(body).toContain('Disallow: /studio')
+  expect(body).toContain('Disallow: /administrador')
   expect(body).toContain('Disallow: /api/')
   expect(body).toMatch(/Sitemap: https?:\/\/.+\/sitemap\.xml/)
+})
+
+test('la vista previa de un proyecto requiere Supabase y membresía admin', async ({ request }) => {
+  const response = await request.get('/administrador/preview/drafts.qurri', { maxRedirects: 0 })
+  expect(response.status()).toBe(307)
+  expect(response.headers().location).toBe('/administrador')
 })
 
 test('sitemap.xml incluye la página principal', async ({ request }) => {
@@ -120,15 +147,15 @@ test('sitemap.xml incluye la página principal', async ({ request }) => {
   expect(await response.text()).toContain('<loc>')
 })
 
-test('cabeceras de seguridad y Studio no indexable', async ({ request }) => {
+test('cabeceras de seguridad y redirección del Studio legado', async ({ request }) => {
   const home = await request.get('/')
   expect(home.headers()['x-content-type-options']).toBe('nosniff')
   expect(home.headers()['referrer-policy']).toBe('strict-origin-when-cross-origin')
   expect(home.headers()['x-powered-by']).toBeUndefined()
 
-  const studio = await request.get('/studio')
-  expect(studio.status()).toBe(200)
-  expect(studio.headers()['x-robots-tag']).toContain('noindex')
+  const studio = await request.get('/studio', { maxRedirects: 0 })
+  expect(studio.status()).toBe(307)
+  expect(studio.headers().location).toBe('/administrador')
 })
 
 test.describe('API de me gusta', () => {

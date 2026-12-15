@@ -1,6 +1,6 @@
 import { z } from 'zod'
 
-/** Slug de proyecto válido (mismo formato que genera Sanity). */
+/** Slug de proyecto válido. */
 const slug = z
   .string()
   .min(1)
@@ -24,5 +24,5 @@ export function parseSlugList(value: string | null): string[] | null {
   return items.every((item) => slug.safeParse(item).success) ? items : null
 }
 
-/** ID del contador. Sin puntos: los IDs con punto no son públicos en Sanity. */
+/** Clave estable de la fila de contador para un proyecto. */
 export const likeDocumentId = (projectSlug: string) => `likes-${projectSlug}`

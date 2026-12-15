@@ -10,10 +10,11 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 
 import { LikeButton } from '@/components/likes/like-button'
-import { PortableTextContent } from '@/components/portable-text'
+import { RichTextContent } from '@/components/rich-text'
 import { ProjectCover } from '@/components/project-cover'
 import { ProjectCard } from '@/components/projects/project-card'
-import { SanityImage } from '@/components/sanity-image'
+import { ProjectVideoPlayer } from '@/components/projects/project-video-player'
+import { ContentImageView } from '@/components/content-image'
 import { ContactSection } from '@/components/sections/contact-section'
 import { ShareButtons } from '@/components/share/share-buttons'
 import { TechTags } from '@/components/tech-tags'
@@ -24,14 +25,14 @@ import { projectCategoryLabel } from '@/i18n/labels'
 import { buildProjectMetadata } from '@/lib/seo'
 import { absoluteUrl, projectPath } from '@/lib/site'
 import { EXTERNAL_LINK_PROPS, isSafeExternalUrl } from '@/lib/url'
-import { hasImageAsset } from '@/sanity/lib/image'
+import { hasImageAsset } from '@/lib/content/images'
 import {
   getProjectBySlug,
   getProjects,
   getProjectSlugs,
   getSiteSettings,
   getSocialLinks,
-} from '@/sanity/lib/data'
+} from '@/lib/content/data'
 
 type ProjectPageProps = PageProps<'/[lang]/proyectos/[slug]'>
 
@@ -145,7 +146,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
         <div className="container-page">
           <div className="surface-card overflow-hidden rounded-[1.75rem] p-2">
             {hasImageAsset(project.coverImage) ? (
-              <SanityImage
+              <ContentImageView
                 image={project.coverImage}
                 width={1600}
                 height={900}
@@ -162,6 +163,22 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               />
             )}
           </div>
+
+          {project.video ? (
+            <ProjectVideoPlayer video={project.video} title={project.title} lang={lang} />
+          ) : project.videoUrl ? (
+            <div className="mt-4 aspect-video w-full overflow-hidden bg-black">
+              <iframe
+                src={project.videoUrl}
+                title={`${project.title} â€” video`}
+                loading="lazy"
+                referrerPolicy="strict-origin-when-cross-origin"
+                allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture; web-share"
+                allowFullScreen
+                className="size-full"
+              />
+            </div>
+          ) : null}
 
           {metrics.length > 0 ? (
             <dl className="mt-4 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3">
@@ -197,7 +214,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
                     </span>
                     {section.title}
                   </h2>
-                  <PortableTextContent value={section.value} />
+                  <RichTextContent value={section.value} />
                 </section>
               )
             })}
@@ -210,9 +227,12 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
               </h2>
               <ul className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
                 {gallery.map((image) => (
-                  <li key={image._key} className="surface-card reveal overflow-hidden p-2">
+                  <li
+                    key={image._key ?? image.url}
+                    className="surface-card reveal overflow-hidden p-2"
+                  >
                     <figure>
-                      <SanityImage
+                      <ContentImageView
                         image={image}
                         width={1200}
                         height={750}

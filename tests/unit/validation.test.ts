@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest'
 
+import { isPdfAssetRef, validateAltText as validateSanityAltText } from '@/sanity/lib/validation'
 import {
-  isPdfAssetRef,
   parseIsoDate,
   validateAltText,
   validateExpiryAfterIssue,
@@ -10,7 +10,7 @@ import {
   validatePdfFile,
   validateSocialUrl,
   validateYearRange,
-} from '@/sanity/lib/validation'
+} from '@/lib/validation'
 
 describe('validateHttpsUrl', () => {
   it.each([undefined, null, ''])('acepta valores vacíos (%s)', (value) => {
@@ -93,18 +93,31 @@ describe('CV en PDF', () => {
     expect(isPdfAssetRef(undefined)).toBe(false)
   })
 
-  it('validatePdfFile acepta vacío o PDF y rechaza otros formatos', () => {
+  it('valida el MIME del archivo PDF', () => {
     expect(validatePdfFile(undefined)).toBe(true)
-    expect(validatePdfFile({ asset: { _ref: 'file-abc123-pdf' } })).toBe(true)
-    expect(validatePdfFile({ asset: { _ref: 'file-abc123-docx' } })).toMatch(/PDF/)
+    expect(validatePdfFile({ mimeType: 'application/pdf' })).toBe(true)
+    expect(validatePdfFile({ mimeType: 'application/msword' })).toMatch(/PDF/)
   })
 })
 
 describe('validateAltText', () => {
   it('solo exige texto alternativo si la imagen tiene archivo', () => {
     expect(validateAltText(undefined, undefined)).toBe(true)
-    expect(validateAltText(undefined, { asset: undefined })).toBe(true)
-    expect(validateAltText('Retrato de Diego Yeferson', { asset: { _ref: 'image-1' } })).toBe(true)
-    expect(validateAltText('   ', { asset: { _ref: 'image-1' } })).toMatch(/obligatorio/)
+    expect(validateAltText(undefined, { url: null })).toBe(true)
+    expect(
+      validateAltText('Retrato de Diego Yeferson', { url: 'https://example.com/image.jpg' }),
+    ).toBe(true)
+    expect(validateAltText('   ', { url: 'https://example.com/image.jpg' })).toMatch(/obligatorio/)
+  })
+})
+
+describe('validación de imágenes Sanity', () => {
+  it('mantiene la validación original del texto alternativo de Sanity', () => {
+    expect(validateSanityAltText(undefined, undefined)).toBe(true)
+    expect(validateSanityAltText(undefined, { asset: undefined })).toBe(true)
+    expect(validateSanityAltText('Retrato de Diego Yeferson', { asset: { _ref: 'image-1' } })).toBe(
+      true,
+    )
+    expect(validateSanityAltText('   ', { asset: { _ref: 'image-1' } })).toMatch(/obligatorio/)
   })
 })

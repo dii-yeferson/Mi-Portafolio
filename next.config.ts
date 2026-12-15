@@ -11,14 +11,31 @@ const securityHeaders = [
   },
 ]
 
+const supabaseImagePattern = (() => {
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL
+  if (!configuredUrl) return null
+  try {
+    const url = new URL(configuredUrl)
+    if (url.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(url.hostname)) return null
+    return {
+      protocol: url.protocol.slice(0, -1) as 'http' | 'https',
+      hostname: url.hostname,
+      ...(url.port ? { port: url.port } : {}),
+      pathname: '/storage/v1/object/public/site-media/**',
+    }
+  } catch {
+    return null
+  }
+})()
+
 const nextConfig: NextConfig = {
   reactStrictMode: true,
   experimental: { globalNotFound: true },
   poweredByHeader: false,
   images: {
     remotePatterns: [
-      { protocol: 'https', hostname: 'cdn.sanity.io', pathname: '/images/**' },
       { protocol: 'https', hostname: 'avatars.githubusercontent.com' },
+      ...(supabaseImagePattern ? [supabaseImagePattern] : []),
     ],
   },
   async rewrites() {
@@ -30,7 +47,7 @@ const nextConfig: NextConfig = {
     return [
       { source: '/:path*', headers: securityHeaders },
       {
-        source: '/studio/:path*',
+        source: '/administrador/:path*',
         headers: [{ key: 'X-Robots-Tag', value: 'noindex, nofollow' }],
       },
       { source: '/api/:path*', headers: [{ key: 'X-Robots-Tag', value: 'noindex' }] },

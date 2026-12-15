@@ -2,7 +2,7 @@
   "name": "portafolio-di-yeferson",
   "version": "1.0.0",
   "private": true,
-  "description": "Portafolio profesional y CMS headless de Diego Yeferson — Big Data · Ciencia de Datos · IA Aplicada.",
+  "description": "Portafolio profesional con Sanity y panel CMS Supabase de Diego Yeferson — Big Data · Ciencia de Datos · IA Aplicada.",
   "license": "UNLICENSED",
   "engines": {
     "node": ">=22.12.0"
@@ -21,6 +21,8 @@
     "typegen": "sanity schema extract --force && sanity typegen generate",
     "seed": "sanity exec scripts/seed.ts --with-user-token",
     "seed:token": "sanity exec scripts/seed.ts",
+    "provision:admin": "node --env-file-if-exists=.env.local scripts/provision-admin.mjs",
+    "migrate:supabase": "node --env-file-if-exists=.env.local scripts/migrate-sanity-to-supabase.mjs",
     "check": "npm run lint && npm run typecheck && npm run format:check && npm run test",
     "globe:generate": "node scripts/generate-globe-mask.mjs"
   },
@@ -31,6 +33,8 @@
     "@sanity/image-url": "^2.1.1",
     "@sanity/locale-es-es": "^1.2.39",
     "@sanity/vision": "^6.22.0",
+    "@supabase/ssr": "^0.12.7",
+    "@supabase/supabase-js": "^2.120.0",
     "groq": "^6.22.0",
     "lenis": "^1.3.27",
     "lucide-react": "^1.69.0",

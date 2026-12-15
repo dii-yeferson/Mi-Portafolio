@@ -4,7 +4,7 @@ import { type Locale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { toCertificationViews } from '@/lib/certifications'
 import { resolveCopy } from '@/lib/copy'
-import type { CertificationItem, SiteSettings } from '@/sanity/lib/data'
+import type { CertificationItem, SiteSettings } from '@/lib/content/data'
 
 export function CertificationsSection({
   certifications,

@@ -1,7 +1,7 @@
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { SITE_DEFAULTS } from '@/lib/site'
-import type { SiteSettings } from '@/sanity/lib/data'
+import type { SiteSettings } from '@/lib/content/data'
 
 /** Pie mínimo: sin repetir logo, lema ni redes (ya están en el hero y en contacto). */
 export function SiteFooter({ settings, lang }: { settings: SiteSettings; lang: Locale }) {

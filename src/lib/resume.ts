@@ -1,7 +1,5 @@
 import { toFileSlug } from './url'
 
-const SANITY_CDN_HOST = 'cdn.sanity.io'
-
 /** Nombre de descarga del CV, p. ej. `CV-Diego-Yeferson.pdf`. */
 export function buildResumeFilename(displayName: string | null | undefined): string {
   const slug = toFileSlug(displayName ?? '')
@@ -9,11 +7,12 @@ export function buildResumeFilename(displayName: string | null | undefined): str
 }
 
 /**
- * Construye la URL de descarga directa del CV alojado en Sanity Assets.
- * El parámetro `dl` hace que el CDN responda con
+ * Construye la URL de descarga directa del CV alojado en Supabase Storage.
+ * El parámetro `dl` fuerza la descarga con un nombre legible.
  * `Content-Disposition: attachment` y el nombre indicado.
  *
- * Devuelve `null` si la URL no es HTTPS del CDN de Sanity (evita redirecciones abiertas).
+ * Acepta únicamente el bucket público del proyecto configurado, evitando
+ * redirecciones abiertas hacia hosts controlados por terceros.
  */
 export function buildResumeDownloadUrl(
   assetUrl: string | null | undefined,
@@ -26,8 +25,36 @@ export function buildResumeDownloadUrl(
   } catch {
     return null
   }
-  if (url.protocol !== 'https:' || url.hostname !== SANITY_CDN_HOST) return null
-  if (!url.pathname.startsWith('/files/')) return null
+  if (url.username || url.password) return null
+
+  const isSanityFile =
+    url.protocol === 'https:' &&
+    url.hostname === 'cdn.sanity.io' &&
+    url.pathname.startsWith('/files/')
+  if (isSanityFile) {
+    url.searchParams.set('dl', buildResumeFilename(displayName))
+    return url.toString()
+  }
+
+  const configuredUrl = process.env.NEXT_PUBLIC_SUPABASE_URL?.trim()
+  if (!configuredUrl) return null
+  let supabaseUrl: URL
+  try {
+    supabaseUrl = new URL(configuredUrl)
+  } catch {
+    return null
+  }
+  const localHttp =
+    process.env.NODE_ENV !== 'production' &&
+    ['localhost', '127.0.0.1'].includes(supabaseUrl.hostname)
+  const isSupabaseDocument =
+    (url.protocol === 'https:' && supabaseUrl.protocol === 'https:') ||
+    (localHttp && url.protocol === 'http:' && supabaseUrl.protocol === 'http:')
+      ? url.hostname === supabaseUrl.hostname &&
+        url.port === supabaseUrl.port &&
+        url.pathname.startsWith('/storage/v1/object/public/site-media/documents/')
+      : false
+  if (!isSupabaseDocument) return null
   url.searchParams.set('dl', buildResumeFilename(displayName))
   return url.toString()
 }

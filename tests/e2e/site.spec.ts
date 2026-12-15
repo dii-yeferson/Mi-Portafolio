@@ -66,11 +66,11 @@ test('metadatos SEO, Open Graph y JSON-LD', async ({ page, request }) => {
     /^https?:\/\/[^/]+\/?$/,
   )
 
-  // Sin CMS se muestra contenido de demostración y nunca se indexa.
-  const { sanity } = (await (await request.get('/api/health')).json()) as { sanity: string }
+  // Sin Supabase se muestra contenido de demostración y nunca se indexa.
+  const { supabase } = (await (await request.get('/api/health')).json()) as { supabase: string }
   await expect(page.locator('meta[name="robots"]')).toHaveAttribute(
     'content',
-    sanity === 'configured' ? /index, follow/ : /noindex/,
+    supabase === 'configured' ? /index, follow/ : /noindex/,
   )
 
   const jsonLd = await page.locator('script[type="application/ld+json"]').textContent()

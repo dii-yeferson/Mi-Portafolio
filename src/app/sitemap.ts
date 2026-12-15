@@ -2,7 +2,7 @@ import type { MetadataRoute } from 'next'
 
 import { DEFAULT_LOCALE, LOCALES, localePath } from '@/i18n/config'
 import { absoluteUrl } from '@/lib/site'
-import { getProjectSlugs } from '@/sanity/lib/data'
+import { getProjectSlugs } from '@/lib/content/data'
 
 /** Sitemap bilingüe: cada URL declara su versión en el otro idioma (hreflang). */
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

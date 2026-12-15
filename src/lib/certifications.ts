@@ -1,6 +1,6 @@
 import type { CertificationView } from '@/components/certifications/certifications-grid'
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
-import type { CertificationItem } from '@/sanity/lib/data'
+import type { CertificationItem } from '@/lib/content/data'
 
 import { formatMonthYear, isExpired } from './format'
 

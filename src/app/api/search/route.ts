@@ -8,7 +8,7 @@ import { createRateLimiter, getClientIp } from '@/lib/rate-limit'
 import { buildSearchTerm, searchParamsSchema } from '@/lib/search'
 import { projectPath } from '@/lib/site'
 import { isSafeExternalUrl } from '@/lib/url'
-import { searchContent } from '@/sanity/lib/data'
+import { searchContent } from '@/lib/content/data'
 
 /** 60 búsquedas por minuto por IP. */
 const limiter = createRateLimiter({ limit: 60, windowMs: 60 * 1000 })

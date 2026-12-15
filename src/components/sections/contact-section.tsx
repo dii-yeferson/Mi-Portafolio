@@ -7,7 +7,7 @@ import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { resolveCopy } from '@/lib/copy'
 import { EXTERNAL_LINK_PROPS, isSafeExternalUrl } from '@/lib/url'
-import type { SiteSettings, SocialLinkItem } from '@/sanity/lib/data'
+import type { SiteSettings, SocialLinkItem } from '@/lib/content/data'
 
 /** Cierre (FR-04 + FR-08): invitación, formulario, CV y redes en un solo lugar. */
 export function ContactSection({

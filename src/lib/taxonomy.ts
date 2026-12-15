@@ -1,8 +1,8 @@
 /**
- * Taxonomías compartidas entre Sanity Studio, el servidor y la interfaz.
+ * Taxonomías compartidas entre Sanity Studio, el panel, el servidor y la interfaz.
  *
  * Es la única fuente de verdad para categorías, estados y plataformas: el
- * Studio valida contra estas listas y el frontend las usa para los filtros.
+ * Studio y el API validan contra estas listas; el frontend las usa para filtros.
  */
 
 export type Option<V extends string = string> = { readonly title: string; readonly value: V }

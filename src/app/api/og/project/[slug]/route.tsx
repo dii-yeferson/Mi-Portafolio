@@ -7,8 +7,8 @@ import { projectCategoryLabel } from '@/i18n/labels'
 import { truncate } from '@/lib/format'
 import { OG_COLORS, OG_SIZE, OgBackground, OgSignature, toIntrinsic } from '@/lib/og'
 import { getSiteUrl, SITE_DEFAULTS } from '@/lib/site'
-import { getOpenGraphImageUrl, hasImageAsset } from '@/sanity/lib/image'
-import { getProjectBySlug, getSiteSettings } from '@/sanity/lib/data'
+import { getOpenGraphImageUrl, hasImageAsset } from '@/lib/content/images'
+import { getProjectBySlug, getSiteSettings } from '@/lib/content/data'
 
 export const revalidate = 3600
 

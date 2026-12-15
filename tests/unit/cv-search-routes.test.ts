@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const data = vi.hoisted(() => ({ getSiteSettings: vi.fn(), searchContent: vi.fn() }))
-vi.mock('@/sanity/lib/data', () => data)
+vi.mock('@/lib/content/data', () => data)
 
 const { GET: getCv } = await import('@/app/api/cv/route')
 const { GET: search } = await import('@/app/api/search/route')
@@ -11,15 +11,18 @@ const cvRequest = (accept = 'application/json') =>
   new NextRequest('http://localhost/api/cv', { headers: { accept } })
 
 describe('GET /api/cv', () => {
-  it('redirige al PDF de Sanity forzando la descarga', async () => {
+  it('redirige al PDF de Supabase Storage forzando la descarga', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co')
     data.getSiteSettings.mockResolvedValue({
       displayName: 'Diego Yeferson',
-      resume: { url: 'https://cdn.sanity.io/files/p1/production/abc.pdf' },
+      resume: {
+        url: 'https://project.supabase.co/storage/v1/object/public/site-media/documents/cv.pdf',
+      },
     })
     const response = await getCv(cvRequest())
     expect(response.status).toBe(307)
     const location = new URL(response.headers.get('location') ?? '')
-    expect(location.hostname).toBe('cdn.sanity.io')
+    expect(location.hostname).toBe('project.supabase.co')
     expect(location.searchParams.get('dl')).toBe('CV-Diego-Yeferson.pdf')
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
@@ -39,6 +42,7 @@ describe('GET /api/cv', () => {
   })
 
   it('no redirige a dominios ajenos aunque el CMS los contenga', async () => {
+    vi.stubEnv('NEXT_PUBLIC_SUPABASE_URL', 'https://project.supabase.co')
     data.getSiteSettings.mockResolvedValue({ resume: { url: 'https://evil.example/files/cv.pdf' } })
     expect((await getCv(cvRequest())).status).toBe(404)
   })

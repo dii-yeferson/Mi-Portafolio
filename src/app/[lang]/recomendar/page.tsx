@@ -11,7 +11,7 @@ import { getDictionary } from '@/i18n'
 import { getLinkedInConfig } from '@/lib/auth/linkedin'
 import { decodeSession, getAuthSecret, SESSION_COOKIE } from '@/lib/auth/session'
 import { buildPageMetadata } from '@/lib/seo'
-import { getWriteClient } from '@/sanity/lib/write-client'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 
 export async function generateMetadata({
   params,
@@ -38,7 +38,7 @@ export default async function RecommendPage({
   const { error } = await searchParams
   const t = getDictionary(lang).recommendations
   const copy = t.page
-  const enabled = Boolean(getLinkedInConfig() && getAuthSecret() && getWriteClient())
+  const enabled = Boolean(getLinkedInConfig() && getAuthSecret() && isSupabaseConfigured)
   const session = decodeSession((await cookies()).get(SESSION_COOKIE)?.value, getAuthSecret())
 
   return (

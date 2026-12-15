@@ -8,7 +8,7 @@ import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { toCertificationViews } from '@/lib/certifications'
 import { buildPageMetadata } from '@/lib/seo'
-import { getCertifications, getSiteSettings, getSocialLinks } from '@/sanity/lib/data'
+import { getCertifications, getSiteSettings, getSocialLinks } from '@/lib/content/data'
 
 export async function generateMetadata({
   params,

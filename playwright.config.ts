@@ -28,6 +28,7 @@ export default defineConfig({
         // Entorno determinista: nunca se envían correos reales desde las pruebas.
         env: {
           SANITY_REVALIDATE_SECRET: E2E_REVALIDATE_SECRET,
+          CONTENT_REVALIDATE_SECRET: E2E_REVALIDATE_SECRET,
           RESEND_API_KEY: '',
           CONTACT_FROM_EMAIL: '',
         },

@@ -7,7 +7,7 @@ import { PageHero } from '@/components/ui/page-hero'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { buildPageMetadata } from '@/lib/seo'
-import { getProjects, getSiteSettings, getSocialLinks } from '@/sanity/lib/data'
+import { getProjects, getSiteSettings, getSocialLinks } from '@/lib/content/data'
 
 export async function generateMetadata({
   params,

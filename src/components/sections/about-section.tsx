@@ -7,7 +7,7 @@ import { Accent } from '@/i18n/accent'
 import { type Locale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { resolveCopy } from '@/lib/copy'
-import type { SiteSettings } from '@/sanity/lib/data'
+import type { SiteSettings } from '@/lib/content/data'
 
 /**
  * Sobre mí (FR-03): una idea grande, un subtítulo vivo con mi forma de

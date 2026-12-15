@@ -1,12 +1,12 @@
 import { ArrowUpRight, BadgeCheck, Quote } from 'lucide-react'
 
-import { SanityImage } from '@/components/sanity-image'
+import { ContentImageView } from '@/components/content-image'
 import { SectionHeading } from '@/components/ui/section-heading'
 import { type Locale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { EXTERNAL_LINK_PROPS, isSafeExternalUrl } from '@/lib/url'
-import { hasImageAsset } from '@/sanity/lib/image'
-import type { RecommendationItem } from '@/sanity/lib/data'
+import { hasImageAsset } from '@/lib/content/images'
+import type { RecommendationItem } from '@/lib/content/data'
 
 /**
  * Recomendaciones de personas reales, verificadas con LinkedIn y aprobadas
@@ -50,7 +50,7 @@ export function RecommendationsSection({
                   </blockquote>
                   <figcaption className="mt-7 flex items-center gap-4 border-t border-line pt-5">
                     {hasImageAsset(item.authorPhoto) ? (
-                      <SanityImage
+                      <ContentImageView
                         image={item.authorPhoto}
                         width={112}
                         height={112}

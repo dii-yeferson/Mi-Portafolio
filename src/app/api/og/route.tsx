@@ -9,7 +9,7 @@ import { DEFAULT_LOCALE, isLocale } from '@/i18n/config'
 import { normalizeMottos } from '@/lib/mottos'
 import { OG_COLORS, OG_SIZE, OgBackground, OgSignature } from '@/lib/og'
 import { getSiteUrl, SITE_DEFAULTS } from '@/lib/site'
-import { getSiteSettings } from '@/sanity/lib/data'
+import { getSiteSettings } from '@/lib/content/data'
 
 export const revalidate = 3600
 

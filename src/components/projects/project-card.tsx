@@ -3,16 +3,16 @@ import Link from 'next/link'
 
 import { LikeButton } from '@/components/likes/like-button'
 import { ProjectCover } from '@/components/project-cover'
-import { SanityImage } from '@/components/sanity-image'
+import { ContentImageView } from '@/components/content-image'
 import type { Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { projectCategoryLabel } from '@/i18n/labels'
 import { projectPath } from '@/lib/site'
 import { EXTERNAL_LINK_PROPS, isSafeExternalUrl } from '@/lib/url'
-import { hasImageAsset } from '@/sanity/lib/image'
-import type { PROJECTS_QUERY_RESULT } from '@/sanity/types'
+import { hasImageAsset } from '@/lib/content/images'
+import type { ProjectSummary } from '@/lib/content/types'
 
-export type ProjectCardData = PROJECTS_QUERY_RESULT[number]
+export type ProjectCardData = ProjectSummary
 
 function externalUrl(project: ProjectCardData) {
   if (isSafeExternalUrl(project.demoUrl)) return project.demoUrl
@@ -30,7 +30,7 @@ function Cover({
   large?: boolean
 }) {
   return hasImageAsset(project.coverImage) ? (
-    <SanityImage
+    <ContentImageView
       image={project.coverImage}
       width={large ? 1200 : 720}
       height={large ? 800 : 450}

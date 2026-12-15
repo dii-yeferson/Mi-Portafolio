@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
 
 import {
   buildPersonJsonLd,
@@ -9,22 +9,11 @@ import {
 } from '@/lib/seo'
 import { es } from '@/i18n/dictionaries/es'
 import { getSiteUrl, SITE_DEFAULTS } from '@/lib/site'
-import type { ProjectDetail, SiteSettings } from '@/sanity/lib/data'
-
-vi.mock('@/sanity/env', () => ({
-  projectId: 'test123',
-  dataset: 'production',
-  apiVersion: '2026-10-01',
-  studioBasePath: '/studio',
-  isSanityConfigured: true,
-}))
+import type { ProjectDetail, SiteSettings } from '@/lib/content/types'
 
 const image = (id: string) => ({
-  asset: { _ref: `image-${id}-2400x1260-jpg`, _type: 'reference' as const },
-  crop: null,
-  hotspot: null,
+  url: `https://storage.example/${id}.jpg`,
   alt: 'Texto alternativo',
-  lqip: null,
 })
 
 describe('getSiteUrl', () => {
@@ -113,8 +102,7 @@ describe('buildRootMetadata', () => {
     const metadata = buildRootMetadata(settings)
     const og = metadata.openGraph as { images: { url: string; width: number; height: number }[] }
     expect(og.images[0]).toMatchObject({ width: 1200, height: 630 })
-    expect(og.images[0]?.url).toContain('/images/test123/production/og-2400x1260.jpg')
-    expect(og.images[0]?.url).toContain('w=1200')
+    expect(og.images[0]?.url).toBe('https://storage.example/og.jpg')
     expect(metadata.twitter).toMatchObject({
       card: 'summary_large_image',
       creator: '@diyeferson',

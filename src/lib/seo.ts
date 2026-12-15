@@ -3,8 +3,8 @@ import type { Metadata } from 'next'
 import { plainText } from '@/i18n/accent'
 import { DEFAULT_LOCALE, type Locale, LOCALE_META, LOCALES, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
-import { getOpenGraphImageUrl, hasImageAsset, urlForImage } from '@/sanity/lib/image'
-import type { ProjectDetail, SiteSettings, SocialLinkItem } from '@/sanity/lib/data'
+import { getOpenGraphImageUrl, hasImageAsset, imageUrl } from '@/lib/content/images'
+import type { ProjectDetail, SiteSettings, SocialLinkItem } from '@/lib/content/data'
 
 import { truncate } from './format'
 import { absoluteUrl, getSiteUrl, projectPath, SITE_DEFAULTS } from './site'
@@ -175,7 +175,7 @@ export function buildPersonJsonLd(
     jobTitle: tagline,
     description: settings?.summary || undefined,
     image: hasImageAsset(settings?.heroPortrait)
-      ? urlForImage(settings.heroPortrait).width(800).height(800).url()
+      ? imageUrl(settings.heroPortrait)
       : absoluteUrl(SITE_DEFAULTS.portrait.src),
     alumniOf: institutions.length
       ? institutions.map((institution) => ({

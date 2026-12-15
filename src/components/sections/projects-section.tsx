@@ -3,7 +3,7 @@ import { SectionHeading } from '@/components/ui/section-heading'
 import { type Locale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { resolveCopy } from '@/lib/copy'
-import type { ProjectSummary, SiteSettings } from '@/sanity/lib/data'
+import type { ProjectSummary, SiteSettings } from '@/lib/content/data'
 
 export function ProjectsSection({
   projects,

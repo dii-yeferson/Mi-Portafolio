@@ -15,8 +15,8 @@ export const searchParamsSchema = z.object({
 })
 
 /**
- * Convierte la entrada del usuario en un patrón para el operador `match` de
- * GROQ: solo letras y números, máximo 5 términos, cada uno con comodín de
+ * Convierte la entrada del usuario en un patrón de búsqueda: solo letras y
+ * números, máximo 5 términos, cada uno con comodín de
  * prefijo (`"centinela mine"` → `"centinela* mine*"`).
  *
  * Devuelve `null` si no queda ningún término útil.

@@ -4,14 +4,14 @@ import { ArrowUpRight, Eye, X } from 'lucide-react'
 import { useRef, useState } from 'react'
 
 import { Medal, TechIcon } from '@/components/icons/tech-icons'
-import { SanityImage } from '@/components/sanity-image'
+import { ContentImageView } from '@/components/content-image'
 import { useI18n } from '@/i18n/client'
 import { certificationCategoryLabel } from '@/i18n/labels'
 import { EXTERNAL_LINK_PROPS, isSafeExternalUrl } from '@/lib/url'
-import { hasImageAsset } from '@/sanity/lib/image'
-import type { CERTIFICATIONS_QUERY_RESULT } from '@/sanity/types'
+import { hasImageAsset } from '@/lib/content/images'
+import type { CertificationItem } from '@/lib/content/types'
 
-export type CertificationView = CERTIFICATIONS_QUERY_RESULT[number] & {
+export type CertificationView = CertificationItem & {
   expired: boolean
   issuedLabel: string
 }
@@ -99,7 +99,7 @@ export function CertificationsGrid({
       >
         {selected ? (
           <figure>
-            <SanityImage
+            <ContentImageView
               image={selected.certificateImage}
               width={1600}
               height={1131}

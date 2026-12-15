@@ -1,4 +1,7 @@
+import { createServerClient } from '@supabase/ssr'
 import { type NextRequest, NextResponse } from 'next/server'
+
+import { getSupabasePublicConfig } from '@/lib/supabase/config'
 
 /**
  * Enrutado por idioma (Next 16 `proxy`).
@@ -7,11 +10,35 @@ import { type NextRequest, NextResponse } from 'next/server'
  * - `/es/...` se sirve igual; su `canonical` apunta a la versión sin prefijo.
  * - El resto se reescribe en silencio a `/es/...`: el español no lleva prefijo.
  */
-const PASSTHROUGH = new Set(['/cv'])
+const PASSTHROUGH = new Set(['/cv', '/administrador', '/studio'])
 
-export function proxy(request: NextRequest) {
+export async function proxy(request: NextRequest) {
   const { pathname, search } = request.nextUrl
-  if (PASSTHROUGH.has(pathname)) return NextResponse.next()
+  if (pathname === '/administrador' || pathname.startsWith('/administrador/')) {
+    const config = getSupabasePublicConfig()
+    if (config) {
+      let response = NextResponse.next({ request })
+      const supabase = createServerClient(config.url, config.anonKey, {
+        cookies: {
+          getAll() {
+            return request.cookies.getAll()
+          },
+          setAll(cookiesToSet) {
+            for (const { name, value } of cookiesToSet) request.cookies.set(name, value)
+            response = NextResponse.next({ request })
+            for (const { name, value, options } of cookiesToSet) {
+              response.cookies.set(name, value, options)
+            }
+          },
+        },
+      })
+      await supabase.auth.getUser()
+      return response
+    }
+  }
+  if ([...PASSTHROUGH].some((path) => pathname === path || pathname.startsWith(`${path}/`))) {
+    return NextResponse.next()
+  }
 
   if (pathname === '/en' || pathname.startsWith('/en/')) return NextResponse.next()
 

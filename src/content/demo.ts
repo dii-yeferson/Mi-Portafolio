@@ -1,20 +1,20 @@
 import type { Locale } from '@/i18n/config'
 import type {
-  BlockContent,
-  CERTIFICATIONS_QUERY_RESULT,
-  PROJECT_BY_SLUG_QUERY_RESULT,
-  SEARCH_QUERY_RESULT,
-  SITE_SETTINGS_QUERY_RESULT,
-  SOCIAL_LINKS_QUERY_RESULT,
-} from '@/sanity/types'
+  CertificationItem,
+  ProjectDetail,
+  RichTextBlock,
+  SearchResult,
+  SiteSettings,
+  SocialLinkItem,
+} from '@/lib/content/types'
 
 /**
  * Contenido de demostración en español e inglés.
  *
- * Solo se usa cuando Sanity NO está configurado (desarrollo, CI y vistas
- * previas): el sitio se ve completo y la página se marca `noindex`. Con el CMS
- * conectado, todo el contenido proviene exclusivamente de Sanity.
- * `npm run seed` carga este mismo contenido en Sanity como borradores.
+ * Solo se usa cuando Supabase NO está configurado (desarrollo, CI y vistas
+ * previas): el sitio se ve completo y la página se marca `noindex`. Los datos,
+ * esquemas y herramientas de Sanity se conservan; `npm run seed` sigue cargando
+ * este mismo contenido en Sanity como borradores.
  *
  * Nunca incluye recomendaciones: solo pueden venir de personas reales
  * verificadas con LinkedIn.
@@ -22,8 +22,6 @@ import type {
 
 type Bilingual = { es: string; en: string }
 const pick = (value: Bilingual, lang: Locale) => value[lang]
-
-const NO_IMAGE = { asset: null, crop: null, hotspot: null, alt: null, lqip: null }
 
 export const DEMO_CONTACT_EMAIL = 'di.yefersonx@gmail.com'
 
@@ -36,13 +34,10 @@ export const DEMO_AMBIENT_MUSIC = {
 }
 export const DEMO_GITHUB_USERNAME = 'dii-yeferson'
 
-export function paragraphs(...texts: string[]): BlockContent {
-  return texts.map((text, index) => ({
-    _type: 'block' as const,
-    _key: `p${index}`,
-    style: 'normal' as const,
-    markDefs: [],
-    children: [{ _type: 'span' as const, _key: `s${index}`, text, marks: [] }],
+export function paragraphs(...texts: string[]): RichTextBlock[] {
+  return texts.map((text) => ({
+    type: 'paragraph',
+    children: [{ text }],
   }))
 }
 
@@ -136,7 +131,7 @@ export const DEMO_PROFILE = {
   ],
 }
 
-export function getDemoSiteSettings(lang: Locale): NonNullable<SITE_SETTINGS_QUERY_RESULT> {
+export function getDemoSiteSettings(lang: Locale): SiteSettings {
   const profile = DEMO_PROFILE
   return {
     displayName: 'Diego Yeferson',
@@ -177,7 +172,7 @@ export function getDemoSiteSettings(lang: Locale): NonNullable<SITE_SETTINGS_QUE
   }
 }
 
-export function getDemoSocialLinks(lang: Locale): SOCIAL_LINKS_QUERY_RESULT {
+export function getDemoSocialLinks(lang: Locale): SocialLinkItem[] {
   return [
     {
       _id: 'demo-linkedin',
@@ -207,7 +202,7 @@ export function getDemoSocialLinks(lang: Locale): SOCIAL_LINKS_QUERY_RESULT {
 /* Proyectos                                                           */
 /* ------------------------------------------------------------------ */
 
-type DemoProject = NonNullable<PROJECT_BY_SLUG_QUERY_RESULT>
+type DemoProject = ProjectDetail
 
 type DemoProjectSource = Omit<
   DemoProject,
@@ -225,7 +220,9 @@ const base = {
   _updatedAt: '2026-11-01T00:00:00Z',
   demoUrl: null,
   codeUrl: 'https://github.com/dii-yeferson',
-  coverImage: NO_IMAGE,
+  videoUrl: null,
+  video: null,
+  coverImage: null,
   gallery: null,
   metrics: null,
 }
@@ -363,6 +360,7 @@ export function getDemoProjects(lang: Locale): DemoProject[] {
     approach: paragraphs(pick(project.approach, lang)),
     solution: paragraphs(pick(project.solution, lang)),
     results: paragraphs(pick(project.results, lang)),
+    videoUrl: null,
   }))
 }
 
@@ -370,7 +368,7 @@ export function getDemoProjects(lang: Locale): DemoProject[] {
 /* Certificaciones                                                     */
 /* ------------------------------------------------------------------ */
 
-export const DEMO_CERTIFICATIONS: CERTIFICATIONS_QUERY_RESULT = [
+export const DEMO_CERTIFICATIONS: CertificationItem[] = [
   {
     _id: 'demo-cert-python',
     title: 'Python para Ciencia de Datos',
@@ -454,7 +452,7 @@ export function searchDemoContent(
   term: string,
   limit: number,
   lang: Locale = 'es',
-): SEARCH_QUERY_RESULT {
+): SearchResult[] {
   const tokens = normalize(term)
     .split(/\s+/)
     .map((token) => token.replace(/\*$/, ''))

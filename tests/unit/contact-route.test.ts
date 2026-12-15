@@ -2,7 +2,7 @@ import { NextRequest } from 'next/server'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const { getSiteSettings } = vi.hoisted(() => ({ getSiteSettings: vi.fn() }))
-vi.mock('@/sanity/lib/data', () => ({ getSiteSettings }))
+vi.mock('@/lib/content/data', () => ({ getSiteSettings }))
 
 const { POST } = await import('@/app/api/contact/route')
 

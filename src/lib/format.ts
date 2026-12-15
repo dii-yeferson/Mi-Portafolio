@@ -1,5 +1,5 @@
 import { DEFAULT_LOCALE, type Locale, LOCALE_META } from '@/i18n/config'
-import { parseIsoDate } from '@/sanity/lib/validation'
+import { parseIsoDate } from '@/lib/validation'
 
 /** `2025-03-14` → `marzo de 2025` / `March 2025`. Cadena vacía si la fecha no es válida. */
 export function formatMonthYear(

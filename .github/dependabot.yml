@@ -9,6 +9,8 @@ updates:
     groups:
       sanity:
         patterns: ['sanity', '@sanity/*', 'next-sanity', 'groq', '@portabletext/*']
+      supabase:
+        patterns: ['@supabase/*']
       next-react:
         patterns:
           ['next', 'react', 'react-dom', 'eslint-config-next', '@types/react', '@types/react-dom']

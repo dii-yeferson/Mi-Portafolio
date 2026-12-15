@@ -4,14 +4,14 @@ import Image from 'next/image'
 import { DataGlobe } from '@/components/hero/data-globe'
 import { RotatingMotto } from '@/components/hero/rotating-motto'
 import { SplitLetters } from '@/components/motion/split-letters'
-import { SanityImage } from '@/components/sanity-image'
+import { ContentImageView } from '@/components/content-image'
 import { CountUp } from '@/components/ui/count-up'
 import { type Locale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { normalizeMottos } from '@/lib/mottos'
 import { SITE_DEFAULTS } from '@/lib/site'
-import { hasImageAsset } from '@/sanity/lib/image'
-import type { SiteSettings } from '@/sanity/lib/data'
+import { hasImageAsset } from '@/lib/content/images'
+import type { SiteSettings } from '@/lib/content/data'
 
 type HeroStats = { projects: number; certifications: number; technologies: number }
 
@@ -147,7 +147,7 @@ export function HeroSection({
             </div>
           </div>
           {portrait ? (
-            <SanityImage
+            <ContentImageView
               image={portrait}
               width={960}
               height={1200}

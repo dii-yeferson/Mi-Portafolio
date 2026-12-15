@@ -7,7 +7,7 @@ describe('buildSearchTerm', () => {
     expect(buildSearchTerm('Centinela Minero')).toBe('centinela* minero*')
   })
 
-  it('elimina sintaxis de GROQ y caracteres especiales', () => {
+  it('elimina sintaxis de búsqueda y caracteres especiales', () => {
     expect(buildSearchTerm('power*bi") || true')).toBe('power* bi* true*')
   })
 

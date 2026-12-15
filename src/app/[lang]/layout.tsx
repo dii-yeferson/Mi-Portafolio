@@ -13,7 +13,7 @@ import { I18nProvider } from '@/i18n/client'
 import { isLocale, LOCALES, type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { buildRootMetadata } from '@/lib/seo'
-import { getAmbientMusic, getSiteSettings, isDemoContent } from '@/sanity/lib/data'
+import { getAmbientMusic, getSiteSettings, isDemoContent } from '@/lib/content/data'
 
 import '../globals.css'
 

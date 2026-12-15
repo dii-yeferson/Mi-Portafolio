@@ -18,7 +18,7 @@ import {
   getRecommendations,
   getSiteSettings,
   getSocialLinks,
-} from '@/sanity/lib/data'
+} from '@/lib/content/data'
 
 export default async function HomePage({ params }: PageProps<'/[lang]'>) {
   const { lang } = await params

@@ -1,7 +1,7 @@
 import { type Locale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { formatShortMonthYear } from '@/lib/format'
-import type { SiteSettings } from '@/sanity/lib/data'
+import type { SiteSettings } from '@/lib/content/data'
 
 type Entry = {
   key: string

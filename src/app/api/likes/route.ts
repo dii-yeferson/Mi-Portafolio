@@ -2,10 +2,10 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 import { isAllowedOrigin, jsonError, NO_STORE_HEADERS } from '@/lib/http'
-import { likeBodySchema, likeDocumentId, parseSlugList } from '@/lib/likes'
+import { likeBodySchema, parseSlugList } from '@/lib/likes'
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit'
-import { getProjectSlugs } from '@/sanity/lib/data'
-import { getWriteClient } from '@/sanity/lib/write-client'
+import { adjustProjectLike, getProjectLikeCounts, getProjectSlugs } from '@/lib/content/data'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
 
 /** Lecturas: 120 por minuto. Votos: 30 por minuto por IP. */
 const readLimiter = createRateLimiter({ limit: 120, windowMs: 60 * 1000 })
@@ -30,27 +30,19 @@ export async function GET(request: NextRequest) {
   const slugs = parseSlugList(request.nextUrl.searchParams.get('slugs'))
   if (!slugs) return jsonError(400, 'invalid_slugs', 'Parámetro slugs inválido.')
 
-  const client = getWriteClient()
-  if (!client) return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
-
-  let rows: { slug: string; count: number }[]
+  if (!isSupabaseConfigured) return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
   try {
-    rows = await client.fetch<{ slug: string; count: number }[]>(
-      '*[_type == "likeCounter" && _id in $ids]{ slug, count }',
-      { ids: slugs.map(likeDocumentId) },
+    const storedCounts = await getProjectLikeCounts(slugs)
+    if (!storedCounts) return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
+    const counts = Object.fromEntries(slugs.map((slug) => [slug, storedCounts[slug] ?? 0]))
+    return NextResponse.json(
+      { enabled: true, counts },
+      { headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=30' } },
     )
   } catch (error) {
-    // Token vencido o revocado: el corazón sigue funcionando en el navegador.
     console.error('[likes] No se pudieron leer los conteos:', describeError(error))
-    return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
+    return jsonError(503, 'storage_unavailable', 'Los likes no están disponibles temporalmente.')
   }
-  const counts = Object.fromEntries(slugs.map((slug) => [slug, 0]))
-  for (const row of rows) if (row.slug in counts) counts[row.slug] = Math.max(0, row.count ?? 0)
-
-  return NextResponse.json(
-    { enabled: true, counts },
-    { headers: { 'Cache-Control': 'public, s-maxage=5, stale-while-revalidate=30' } },
-  )
 }
 
 /** Suma o resta un «me gusta»: `POST { slug, action: 'like' | 'unlike' }`. */
@@ -73,9 +65,7 @@ export async function POST(request: NextRequest) {
   const parsed = likeBodySchema.safeParse(payload)
   if (!parsed.success) return jsonError(422, 'validation_error', 'Datos inválidos.')
 
-  const client = getWriteClient()
-  // Sin token de escritura: el corazón funciona solo en este navegador.
-  if (!client) return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
+  if (!isSupabaseConfigured) return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
 
   // Solo proyectos publicados: nadie puede crear contadores arbitrarios.
   const published = await getProjectSlugs()
@@ -83,25 +73,13 @@ export async function POST(request: NextRequest) {
     return jsonError(404, 'not_found', 'Proyecto no encontrado.')
   }
 
-  const id = likeDocumentId(parsed.data.slug)
   const delta = parsed.data.action === 'like' ? 1 : -1
   try {
-    const result = await client
-      .transaction()
-      .createIfNotExists({ _id: id, _type: 'likeCounter', slug: parsed.data.slug, count: 0 })
-      .patch(id, (patch) => patch.inc({ count: delta }))
-      .commit({ returnDocuments: true, visibility: 'sync' })
-
-    const document = result.find((item) => item._id === id) as { count?: number } | undefined
-    let count = document?.count ?? 0
-    if (count < 0) {
-      await client.patch(id).set({ count: 0 }).commit()
-      count = 0
-    }
-
+    const count = await adjustProjectLike(parsed.data.slug, delta)
+    if (count === null) return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
     return NextResponse.json({ enabled: true, count }, { headers: NO_STORE_HEADERS })
   } catch (error) {
     console.error('[likes] No se pudo guardar el voto:', describeError(error))
-    return NextResponse.json(DISABLED, { headers: NO_STORE_HEADERS })
+    return jsonError(503, 'storage_unavailable', 'No se pudo guardar el like.')
   }
 }

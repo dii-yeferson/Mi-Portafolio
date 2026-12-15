@@ -8,7 +8,9 @@ import { getMailerConfig, sendEmail } from '@/lib/contact/mailer'
 import { isAllowedOrigin, jsonError, NO_STORE_HEADERS } from '@/lib/http'
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit'
 import { RECOMMENDATION_LIMITS, recommendationSchema } from '@/lib/recommendations'
-import { getWriteClient } from '@/sanity/lib/write-client'
+import { submitRecommendation } from '@/lib/content/data'
+import { isSupabaseConfigured } from '@/lib/supabase/config'
+import { createSupabaseServiceClient } from '@/lib/supabase/service'
 
 /** 3 envíos cada 10 minutos por IP. */
 const limiter = createRateLimiter({ limit: 3, windowMs: 10 * 60 * 1000 })
@@ -49,19 +51,34 @@ export async function POST(request: NextRequest) {
     })
   }
 
-  const client = getWriteClient()
-  if (!client) return jsonError(503, 'not_configured', 'Las recomendaciones no están activas.')
+  if (!isSupabaseConfigured)
+    return jsonError(503, 'not_configured', 'Las recomendaciones no están activas.')
 
   const key = authorKey(session.sub, secret)
-  let photo: { _type: 'image'; asset: { _type: 'reference'; _ref: string } } | undefined
+  let photoUrl: string | null = null
   if (isLinkedInPicture(session.picture)) {
     try {
       const image = await fetch(session.picture, { signal: AbortSignal.timeout(8000) })
-      if (image.ok && (image.headers.get('content-type') ?? '').startsWith('image/')) {
-        const asset = await client.assets.upload('image', Buffer.from(await image.arrayBuffer()), {
-          filename: `recommendation-${key}.jpg`,
-        })
-        photo = { _type: 'image', asset: { _type: 'reference', _ref: asset._id } }
+      const contentType = image.headers.get('content-type')?.split(';')[0] ?? ''
+      const contentLength = Number(image.headers.get('content-length') ?? 0)
+      if (
+        image.ok &&
+        ['image/jpeg', 'image/png', 'image/webp'].includes(contentType) &&
+        (!contentLength || contentLength <= 3 * 1024 * 1024)
+      ) {
+        const bytes = Buffer.from(await image.arrayBuffer())
+        if (bytes.byteLength <= 3 * 1024 * 1024) {
+          const client = createSupabaseServiceClient()
+          const extension =
+            contentType === 'image/png' ? 'png' : contentType === 'image/webp' ? 'webp' : 'jpg'
+          const path = `recommendations/${key}.${extension}`
+          const { error: uploadError } = await client.storage
+            .from('site-media')
+            .upload(path, bytes, { contentType, upsert: true })
+          if (uploadError) throw uploadError
+          const { data: publicUrl } = client.storage.from('site-media').getPublicUrl(path)
+          photoUrl = publicUrl.publicUrl
+        }
       }
     } catch (error) {
       console.warn(
@@ -72,23 +89,29 @@ export async function POST(request: NextRequest) {
   }
 
   const data = parsed.data
-  await client.createOrReplace({
-    _id: `recommendation-${key}`,
-    _type: 'recommendation',
-    status: 'pending',
-    authorKey: key,
-    authorName: session.name,
-    ...(photo ? { authorPhoto: photo } : {}),
-    relationship: data.relationship,
-    role: data.role,
-    organization: data.organization || undefined,
-    profileUrl: data.profileUrl || undefined,
-    message: data.message,
-    language: data.lang,
-    verifiedWith: 'linkedin',
-    submittedAt: new Date().toISOString(),
-    sortOrder: 100,
-  })
+  let inserted: boolean
+  try {
+    inserted = await submitRecommendation({
+      authorKey: key,
+      authorName: session.name,
+      relationship: data.relationship,
+      role: data.role,
+      organization: data.organization || null,
+      profileUrl: data.profileUrl || null,
+      message: data.message,
+      language: data.lang,
+      authorPhotoUrl: photoUrl,
+    })
+  } catch (error) {
+    console.error(
+      '[recommendations] No se pudo guardar:',
+      error instanceof Error ? error.message : 'error desconocido',
+    )
+    return jsonError(503, 'storage_unavailable', 'No se pudo guardar la recomendación.')
+  }
+  if (!inserted) {
+    return jsonError(409, 'already_submitted', 'Ya existe una recomendación para esta cuenta.')
+  }
 
   // Aviso al dueño del sitio (opcional).
   const mailer = getMailerConfig()
@@ -98,7 +121,7 @@ export async function POST(request: NextRequest) {
       to: recipient,
       replyTo: recipient,
       subject: `Nueva recomendación de ${session.name}`,
-      text: `${session.name} (${data.role}${data.organization ? `, ${data.organization}` : ''}) dejó una recomendación.\n\n${data.message}\n\nApruébala en /studio → Recomendaciones → Pendiente.`,
+      text: `${session.name} (${data.role}${data.organization ? `, ${data.organization}` : ''}) dejó una recomendación.\n\n${data.message}\n\nApruébala en /administrador → Recomendaciones → pending.`,
     }).catch((error: unknown) => console.warn('[recommendations] aviso no enviado:', error))
   }
 

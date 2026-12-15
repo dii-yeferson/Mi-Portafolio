@@ -7,7 +7,7 @@ import { buildContactEmail, CONTACT_LIMITS, contactSchema } from '@/lib/contact/
 import { isAllowedOrigin, jsonError, NO_STORE_HEADERS } from '@/lib/http'
 import { createRateLimiter, getClientIp } from '@/lib/rate-limit'
 import { SITE_DEFAULTS } from '@/lib/site'
-import { getSiteSettings } from '@/sanity/lib/data'
+import { getSiteSettings } from '@/lib/content/data'
 
 /** 5 mensajes cada 10 minutos por IP. */
 const limiter = createRateLimiter({ limit: 5, windowMs: 10 * 60 * 1000 })
