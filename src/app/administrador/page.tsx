@@ -25,9 +25,7 @@ export default async function AdminPage() {
   }
 
   const user = await getAdminUser()
-  return (
-    <AdminShell>{user ? <AdminDashboard email={user.email ?? ''} /> : <AdminLogin />}</AdminShell>
-  )
+  return user ? <AdminDashboard email={user.email ?? ''} /> : <AdminLogin />
 }
 
 function AdminShell({ children }: { children: React.ReactNode }) {
