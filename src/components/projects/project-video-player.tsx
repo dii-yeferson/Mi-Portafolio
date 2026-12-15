@@ -16,7 +16,7 @@ export function ProjectVideoPlayer({
   lang: Locale
 }) {
   const videoRef = useRef<HTMLVideoElement>(null)
-  const [muted, setMuted] = useState(video.muted)
+  const [muted, setMuted] = useState(true)
   const soundLabel = muted
     ? lang === 'es'
       ? 'Activar sonido'
@@ -33,8 +33,11 @@ export function ProjectVideoPlayer({
 
   return (
     <div
-      className="relative mt-4 w-full overflow-hidden bg-black"
-      style={{ aspectRatio: video.aspectRatio }}
+      className="relative mx-auto w-full overflow-hidden rounded-[1.4rem] bg-black ring-1 ring-white/10"
+      style={{
+        aspectRatio: video.aspectRatio,
+        maxWidth: video.aspectRatio < 0.85 ? 'min(100%, 22rem)' : video.aspectRatio < 1.1 ? 'min(100%, 36rem)' : '100%',
+      }}
     >
       <video
         ref={videoRef}
@@ -44,9 +47,9 @@ export function ProjectVideoPlayer({
         controls
         playsInline
         preload="metadata"
-        autoPlay={video.autoplay && video.muted}
+        autoPlay
         muted={muted}
-        loop={video.loop}
+        loop
         className="size-full object-contain"
       />
       <button
@@ -54,7 +57,7 @@ export function ProjectVideoPlayer({
         onClick={toggleSound}
         aria-label={soundLabel}
         aria-pressed={!muted}
-        className="absolute right-4 bottom-14 grid size-11 place-items-center rounded-full bg-black/75 text-white shadow-lg ring-1 ring-white/30 transition hover:bg-black focus-visible:ring-2 focus-visible:ring-aqua focus-visible:outline-none"
+        className="absolute top-3 right-3 z-10 grid size-11 place-items-center rounded-full bg-black/75 text-white shadow-lg ring-1 ring-white/30 transition hover:bg-black focus-visible:ring-2 focus-visible:ring-aqua focus-visible:outline-none"
       >
         {muted ? (
           <VolumeX className="size-5" aria-hidden="true" />
