@@ -3,11 +3,7 @@ import type { NextRequest } from 'next/server'
 import { NextResponse } from 'next/server'
 
 import { isAllowedOrigin, jsonError, NO_STORE_HEADERS } from '@/lib/http'
-import {
-  hasExpectedAssetSignature,
-  inspectMp4,
-  isSupportedProjectVideoDuration,
-} from '@/lib/content/media-validation'
+import { hasExpectedAssetSignature } from '@/lib/content/media-validation'
 import { getAdminUser } from '@/lib/supabase/admin'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 
@@ -24,7 +20,6 @@ const ALLOWED_TYPES = new Set([
   'audio/mpeg',
   'audio/ogg',
   'audio/wav',
-  'video/mp4',
 ])
 
 const EXTENSIONS: Record<string, string> = {
@@ -37,7 +32,6 @@ const EXTENSIONS: Record<string, string> = {
   'audio/mpeg': 'mp3',
   'audio/ogg': 'ogg',
   'audio/wav': 'wav',
-  'video/mp4': 'mp4',
 }
 
 export async function POST(request: NextRequest) {
@@ -53,6 +47,13 @@ export async function POST(request: NextRequest) {
   }
   const file = form.get('file')
   if (!(file instanceof File)) return jsonError(400, 'missing_file', 'Selecciona un archivo.')
+  if (file.type === 'video/mp4') {
+    return jsonError(
+      415,
+      'video_upload_requires_tus',
+      'Los videos MP4 deben subirse directamente a Storage con carga reanudable.',
+    )
+  }
   if (file.size === 0 || file.size > MAX_FILE_SIZE) {
     return jsonError(413, 'file_size_invalid', 'El archivo debe pesar menos de 10 MB.')
   }
@@ -65,22 +66,6 @@ export async function POST(request: NextRequest) {
       415,
       'file_signature_invalid',
       'El contenido del archivo no coincide con su tipo.',
-    )
-  }
-
-  const videoMetadata = file.type === 'video/mp4' ? inspectMp4(bytes) : null
-  if (file.type === 'video/mp4' && !videoMetadata) {
-    return jsonError(
-      415,
-      'video_metadata_invalid',
-      'El MP4 no contiene metadatos de video válidos.',
-    )
-  }
-  if (videoMetadata && !isSupportedProjectVideoDuration(videoMetadata.durationSeconds)) {
-    return jsonError(
-      422,
-      'video_duration_invalid',
-      'La duración del video debe ser de 5 a 120 segundos.',
     )
   }
 
@@ -108,14 +93,6 @@ export async function POST(request: NextRequest) {
     byte_size: file.size,
     metadata: {
       originalName: file.name,
-      ...(videoMetadata
-        ? {
-            durationSeconds: videoMetadata.durationSeconds,
-            width: videoMetadata.width,
-            height: videoMetadata.height,
-            aspectRatio: videoMetadata.aspectRatio,
-          }
-        : {}),
     },
     is_public: true,
   })
@@ -134,7 +111,6 @@ export async function POST(request: NextRequest) {
       url: data.publicUrl,
       contentType: file.type,
       size: file.size,
-      ...(videoMetadata ? { video: videoMetadata } : {}),
     },
     { status: 201, headers: NO_STORE_HEADERS },
   )

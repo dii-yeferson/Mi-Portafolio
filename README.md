@@ -47,8 +47,9 @@ para compatibilidad y migraciones controladas.
    las políticas RLS restringen lecturas y escrituras.
 2. Los registros pueden guardarse como borradores o publicarse; el guardado invalida las etiquetas
    de caché correspondientes.
-3. Las imágenes y MP4 se guardan en el bucket `site-media`; los videos se inspeccionan antes de
-   guardarse y deben durar entre 5 y 120 segundos.
+3. Las imágenes, documentos y audio se guardan en `site-media`. Los MP4 de hasta 50 MB y 5–60
+   segundos se cargan directamente a `project-videos` con TUS; la función de Supabase valida el
+   archivo almacenado. Los videos más largos se enlazan desde YouTube o Vimeo.
 
 Sin credenciales de Supabase, el sitio muestra el **contenido de demostración**
 (`src/content/demo.ts`). Sanity no se modifica al habilitar Supabase; la importación disponible
@@ -230,11 +231,15 @@ y una cuenta habilitada en `admin_users`.
 - **Contenido:** el editor permite crear, guardar y eliminar registros de perfil, proyectos,
   certificaciones, redes, recomendaciones y música. Los proyectos conservan el estado `draft`,
   `published` o `archived`; la vista previa privada usa el ID del registro.
-- **Assets:** imágenes, documentos y audio conservan la carga existente. Los proyectos aceptan MP4
-  de 5–120 segundos, hasta 10 MiB. Se valida la firma y se detectan duración, dimensiones y
+- **Assets:** imágenes, documentos y audio conservan la carga existente. Los videos de proyecto
+  aceptan MP4 de hasta 50 MB y 5–60 segundos: el panel obtiene una autorización firmada como
+  administrador, el navegador sube con TUS directamente a `project-videos` y
+  `validate-project-video` verifica firma, tamaño y duración en Supabase antes de registrar los
+  metadatos. Los videos más largos se enlazan desde YouTube o Vimeo. Se detectan dimensiones y
   proporción; desde el panel se puede elegir una proporción personalizada, portada, autoplay
   silenciado y repetición. El reproductor tiene controles nativos y un botón accesible de sonido.
-  Los enlaces HTTPS de YouTube y Vimeo también siguen admitidos.
+  Para habilitarlo, aplica la migración nueva y despliega manualmente la función; esta rama no
+  aplica cambios al proyecto remoto.
 - **Sanity:** `/studio` redirige al panel activo. El Studio, los esquemas, tipos y datos originales
   se conservan; no se borran ni se actualizan con la migración de contenido.
 
@@ -308,7 +313,9 @@ Respuestas: `200` revalidado (o tipo ignorado, sin reintentos), `400` cuerpo inv
 | `GET`             | `/api/search?q=`                     | Búsqueda de contenido activo en proyectos y certificaciones. 60 consultas/min por IP.                            |
 | `POST`            | `/api/revalidate`                    | Revalidación firmada del CMS o webhook legado de Sanity.                                                         |
 | `GET/POST/DELETE` | `/api/admin/content`                 | CRUD editorial autenticado; los borradores permanecen privados por RLS.                                          |
-| `POST`            | `/api/admin/assets`                  | Carga autenticada hasta 10 MiB; verifica firmas y MP4 de 5–120 segundos antes de guardar.                        |
+| `POST`            | `/api/admin/assets`                  | Carga autenticada de imágenes, documentos y audio hasta 10 MiB.                                                  |
+| `POST`            | `/api/admin/assets/video-upload`     | Emite un token TUS temporal y limitado a una ruta para un administrador; no recibe el archivo.                   |
+| `POST`            | `validate-project-video` (Supabase)  | Verifica firma, tamaño y duración del MP4 ya almacenado y registra sus metadatos.                                |
 | `GET`             | `/api/health`                        | Sonda de disponibilidad.                                                                                         |
 | `GET`             | `/api/likes?slugs=`                  | Conteos de me gusta (`{ enabled, counts }`). 120 lecturas/min por IP.                                            |
 | `POST`            | `/api/likes`                         | `{ slug, action: "like" \| "unlike" }`, solo proyectos publicados. 30 votos/min por IP.                          |
@@ -335,11 +342,12 @@ Los errores siguen el formato `{ "error": "codigo", "message": "…", ...detalle
   misma interfaz (`src/lib/rate-limit.ts`). En Vercel, `x-forwarded-for` lo fija la
   plataforma; si alojas el sitio en otro lugar, asegúrate de que tu proxy lo sobrescriba.
 - **Secretos:** solo en variables de entorno; `.env*.local` está ignorado por git.
-- **Media:** Storage permite escrituras solo a administradores; la aplicación limita las cargas a
-  10 MiB y valida contenido, MIME y MP4 antes de registrar assets. La subida pasa por una Route
-  Handler; antes de habilitar cargas en producción, confirma que los límites de tamaño y duración
-  de la plataforma coincidan. Si se necesitan archivos mayores que el límite de la función,
-  implementa una subida directa autenticada a Storage con verificación de metadatos en servidor.
+- **Media:** `site-media` conserva el límite de 10 MiB para imágenes, documentos y audio. Los MP4
+  usan un bucket separado con límite de 50 MB y MIME permitido `video/mp4`; solo la ruta
+  autenticada como administrador emite un token TUS restringido a un objeto. Una función Edge
+  vuelve a comprobar el MIME, la firma MP4, el tamaño y la duración (5–60 s) antes de registrar el
+  asset. El archivo no atraviesa Vercel. La migración y la función deben aplicarse/desplegarse
+  explícitamente para activar esta ruta.
 
 ## Calidad
 

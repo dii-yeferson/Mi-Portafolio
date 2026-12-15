@@ -4,6 +4,8 @@ import {
   hasExpectedAssetSignature,
   inspectMp4,
   isSupportedProjectVideoDuration,
+  isSupportedProjectVideoSize,
+  validateProjectVideo,
 } from '@/lib/content/media-validation'
 
 function box(type: string, ...children: Buffer[]) {
@@ -51,11 +53,30 @@ describe('project media validation', () => {
     expect(hasExpectedAssetSignature(Buffer.from('not a jpeg'), 'image/jpeg')).toBe(false)
   })
 
-  it('accepts only project videos from 5 through 120 seconds', () => {
+  it('accepts only project videos from 5 through 60 seconds', () => {
     expect(isSupportedProjectVideoDuration(5)).toBe(true)
-    expect(isSupportedProjectVideoDuration(120)).toBe(true)
+    expect(isSupportedProjectVideoDuration(60)).toBe(true)
     expect(isSupportedProjectVideoDuration(4.999)).toBe(false)
-    expect(isSupportedProjectVideoDuration(120.001)).toBe(false)
+    expect(isSupportedProjectVideoDuration(60.001)).toBe(false)
     expect(isSupportedProjectVideoDuration(Number.NaN)).toBe(false)
+  })
+
+  it('enforces the 50 MB upload cap and validates the server-side file type and duration', () => {
+    expect(isSupportedProjectVideoSize(50_000_000)).toBe(true)
+    expect(isSupportedProjectVideoSize(50_000_001)).toBe(false)
+    expect(isSupportedProjectVideoSize(0)).toBe(false)
+
+    expect(validateProjectVideo(validMp4(60), 'video/mp4')).toMatchObject({
+      ok: true,
+      metadata: { durationSeconds: 60 },
+    })
+    expect(validateProjectVideo(validMp4(), 'video/quicktime')).toMatchObject({
+      ok: false,
+      code: 'file_type_invalid',
+    })
+    expect(validateProjectVideo(validMp4(61), 'video/mp4')).toMatchObject({
+      ok: false,
+      code: 'video_duration_invalid',
+    })
   })
 })

@@ -19,6 +19,7 @@ import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { createSupabaseServiceClient } from '@/lib/supabase/service'
 import { createClient } from '@supabase/supabase-js'
 import { getSupabasePublicConfig } from '@/lib/supabase/config'
+import { isSupportedProjectVideoDuration } from '@/lib/content/media-validation'
 
 import type {
   CertificationItem,
@@ -135,8 +136,7 @@ function projectVideo(value: unknown): ProjectVideo | null {
     asset.contentType !== 'video/mp4' ||
     !/^videos\/[0-9a-f-]{36}\.mp4$/i.test(path) ||
     typeof durationSeconds !== 'number' ||
-    durationSeconds < 5 ||
-    durationSeconds > 120 ||
+    !isSupportedProjectVideoDuration(durationSeconds) ||
     !Number.isInteger(width) ||
     !Number.isInteger(height) ||
     Number(width) <= 0 ||
@@ -150,8 +150,12 @@ function projectVideo(value: unknown): ProjectVideo | null {
     return null
   }
 
-  const expectedUrl = new URL(`/storage/v1/object/public/site-media/${path}`, config.url).toString()
-  if (asset.url !== expectedUrl) return null
+  const expectedUrls = [
+    new URL(`/storage/v1/object/public/site-media/${path}`, config.url).toString(),
+    new URL(`/storage/v1/object/public/project-videos/${path}`, config.url).toString(),
+  ]
+  const url = string(asset.url)
+  if (!expectedUrls.includes(url)) return null
 
   const override = asset.aspectRatioOverride
   const aspectRatioOverride =
@@ -160,7 +164,7 @@ function projectVideo(value: unknown): ProjectVideo | null {
       : null
 
   return {
-    url: expectedUrl,
+    url,
     path,
     durationSeconds,
     width: Number(width),

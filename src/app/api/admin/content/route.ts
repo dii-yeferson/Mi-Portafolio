@@ -4,6 +4,7 @@ import { NextResponse } from 'next/server'
 import { z } from 'zod'
 
 import { isSupportedVideoUrl } from '@/lib/content/video'
+import { isSupportedProjectVideoDuration } from '@/lib/content/media-validation'
 import type { ContentStatus } from '@/lib/content/types'
 import { isAllowedOrigin, jsonError, NO_STORE_HEADERS } from '@/lib/http'
 import { getAdminUser } from '@/lib/supabase/admin'
@@ -137,10 +138,11 @@ function isValidProjectVideo(value: unknown): value is Record<string, unknown> {
     value.contentType !== 'video/mp4' ||
     typeof path !== 'string' ||
     !/^videos\/[0-9a-f-]{36}\.mp4$/i.test(path) ||
-    value.url !== new URL(`/storage/v1/object/public/site-media/${path}`, config.url).toString() ||
+    (value.url !== new URL(`/storage/v1/object/public/site-media/${path}`, config.url).toString() &&
+      value.url !==
+        new URL(`/storage/v1/object/public/project-videos/${path}`, config.url).toString()) ||
     typeof duration !== 'number' ||
-    duration < 5 ||
-    duration > 120 ||
+    !isSupportedProjectVideoDuration(duration) ||
     !Number.isInteger(width) ||
     !Number.isInteger(height) ||
     Number(width) <= 0 ||

@@ -4,8 +4,163 @@ import { Check, LogOut, Plus, RefreshCw, Save, Trash2, Upload } from 'lucide-rea
 import Link from 'next/link'
 import { useEffect, useState } from 'react'
 import { useRouter } from 'next/navigation'
+import { DetailedError, Upload as TusUpload } from 'tus-js-client'
 
+import {
+  isSupportedProjectVideoSize,
+  validateProjectVideo,
+  type Mp4Metadata,
+} from '@/lib/content/media-validation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
+import { getSupabasePublicConfig } from '@/lib/supabase/config'
+
+type VideoUploadProgress = {
+  stage: 'checking' | 'authorizing' | 'uploading' | 'validating'
+  percentage: number
+}
+
+type VideoUploadResult = {
+  path: string
+  url: string
+  contentType: 'video/mp4'
+  size: number
+  video: Mp4Metadata
+}
+
+function isVideoUploadResult(value: unknown): value is VideoUploadResult {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) return false
+  const result = value as Record<string, unknown>
+  const video = result.video
+  if (!video || typeof video !== 'object' || Array.isArray(video)) return false
+  const metadata = video as Record<string, unknown>
+  return (
+    typeof result.path === 'string' &&
+    typeof result.url === 'string' &&
+    result.contentType === 'video/mp4' &&
+    Number.isSafeInteger(result.size) &&
+    Number.isFinite(metadata.durationSeconds) &&
+    Number.isInteger(metadata.width) &&
+    Number.isInteger(metadata.height) &&
+    Number.isFinite(metadata.aspectRatio)
+  )
+}
+
+function getTusErrorMessage(error: Error): string {
+  if (error instanceof DetailedError && error.originalResponse) {
+    const response = error.originalResponse
+    const detail = response.getBody()
+    return detail
+      ? `Supabase Storage respondió HTTP ${response.getStatus()}: ${detail}`
+      : `Supabase Storage respondió HTTP ${response.getStatus()}.`
+  }
+  return error.message || 'Error de red durante la carga.'
+}
+
+async function getFunctionErrorMessage(error: Error): Promise<string> {
+  const context = 'context' in error ? error.context : null
+  if (context instanceof Response) {
+    const body = (await context
+      .clone()
+      .json()
+      .catch(() => null)) as { error?: string | { message?: unknown }; message?: unknown } | null
+    if (typeof body?.error === 'string') return body.error
+    if (typeof body?.error?.message === 'string') return body.error.message
+    if (typeof body?.message === 'string') return body.message
+  }
+  return error.message || 'No se pudo validar el video en Storage.'
+}
+
+async function uploadProjectVideo(
+  file: File,
+  onProgress: (progress: VideoUploadProgress) => void,
+): Promise<VideoUploadResult> {
+  onProgress({ stage: 'checking', percentage: 0 })
+  if (!isSupportedProjectVideoSize(file.size)) {
+    throw new Error('El video debe pesar como máximo 50 MB.')
+  }
+  const fileValidation = validateProjectVideo(new Uint8Array(await file.arrayBuffer()), file.type)
+  if (!fileValidation.ok) throw new Error(fileValidation.message)
+
+  onProgress({ stage: 'authorizing', percentage: 0 })
+  const authorizationResponse = await fetch('/api/admin/assets/video-upload', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ contentType: file.type, size: file.size }),
+  })
+  const authorization = (await authorizationResponse.json().catch(() => null)) as {
+    path?: string
+    token?: string
+    bucket?: string
+    error?: { message?: string }
+  } | null
+  if (
+    !authorizationResponse.ok ||
+    !authorization?.path ||
+    !authorization.token ||
+    authorization.bucket !== 'project-videos'
+  ) {
+    throw new Error(
+      authorization?.error?.message ??
+        'No se pudo autorizar la carga del video. Inicia sesión de nuevo.',
+    )
+  }
+  const uploadPath = authorization.path
+  const uploadToken = authorization.token
+  const bucket = authorization.bucket
+
+  const config = getSupabasePublicConfig()
+  if (!config) throw new Error('Supabase no está configurado para cargar videos.')
+  const storageUrl = new URL(config.url)
+  if (
+    storageUrl.hostname.endsWith('.supabase.co') &&
+    !storageUrl.hostname.endsWith('.storage.supabase.co')
+  ) {
+    storageUrl.hostname = storageUrl.hostname.replace(/\.supabase\.co$/, '.storage.supabase.co')
+  }
+
+  onProgress({ stage: 'uploading', percentage: 0 })
+  await new Promise<void>((resolve, reject) => {
+    const upload = new TusUpload(file, {
+      endpoint: `${storageUrl.origin}/storage/v1/upload/resumable`,
+      headers: { apikey: config.anonKey, 'x-signature': uploadToken },
+      metadata: {
+        bucketName: bucket,
+        objectName: uploadPath,
+        contentType: file.type,
+        cacheControl: '3600',
+      },
+      chunkSize: 6 * 1024 * 1024,
+      retryDelays: [0, 3_000, 5_000, 10_000, 20_000],
+      uploadDataDuringCreation: true,
+      storeFingerprintForResuming: false,
+      removeFingerprintOnSuccess: true,
+      onProgress(bytesUploaded, bytesTotal) {
+        onProgress({
+          stage: 'uploading',
+          percentage: bytesTotal > 0 ? Math.round((bytesUploaded / bytesTotal) * 100) : 0,
+        })
+      },
+      onError(error) {
+        reject(new Error(getTusErrorMessage(error)))
+      },
+      onSuccess() {
+        resolve()
+      },
+    })
+    upload.start()
+  })
+
+  onProgress({ stage: 'validating', percentage: 100 })
+  const { data, error } = await createSupabaseBrowserClient().functions.invoke(
+    'validate-project-video',
+    { body: { path: uploadPath, originalName: file.name } },
+  )
+  if (error) throw new Error(await getFunctionErrorMessage(error))
+  if (!isVideoUploadResult(data)) {
+    throw new Error('Supabase no devolvió los metadatos validados del video.')
+  }
+  return data
+}
 
 const RESOURCES = [
   ['site_settings', 'Configuración'],
@@ -127,6 +282,7 @@ export function AdminDashboard({ email }: { email: string }) {
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const [draft, setDraft] = useState('')
   const [uploadMessage, setUploadMessage] = useState('')
+  const [uploadProgress, setUploadProgress] = useState<VideoUploadProgress | null>(null)
   const [message, setMessage] = useState('')
   const [error, setError] = useState('')
   const [pending, setPending] = useState(true)
@@ -261,22 +417,11 @@ export function AdminDashboard({ email }: { email: string }) {
     }
     setUploadMessage('')
     setError('')
-    const body = new FormData()
-    body.set('file', file)
-    try {
-      const response = await fetch('/api/admin/assets', { method: 'POST', body })
-      const result = (await response.json()) as {
-        url?: string
-        path?: string
-        contentType?: string
-        video?: { durationSeconds: number; width: number; height: number; aspectRatio: number }
-        error?: { message?: string }
-      }
-      if (!response.ok || !result.url)
-        throw new Error(result.error?.message ?? 'No se pudo subir el archivo.')
-      if (result.contentType === 'video/mp4' && result.video && result.path) {
+    if (file.type === 'video/mp4') {
+      try {
         const record = projectDraft
         if (!record) throw new Error('No se pudo identificar el proyecto del video.')
+        const result = await uploadProjectVideo(file, setUploadProgress)
         const data = record.data ?? {}
         const poster = data.coverImage
         setDraft(
@@ -304,12 +449,30 @@ export function AdminDashboard({ email }: { email: string }) {
           ),
         )
         setUploadMessage(
-          'Video validado y añadido al borrador. Guarda el proyecto para publicarlo.',
+          'Video validado en Storage y añadido al borrador. Guarda el proyecto para publicarlo.',
         )
-      } else {
-        await navigator.clipboard.writeText(result.url)
-        setUploadMessage('Asset cargado; su URL pública se copió para insertarla en el contenido.')
+      } catch (reason) {
+        setError(reason instanceof Error ? reason.message : 'No se pudo subir el video.')
+      } finally {
+        setUploadProgress(null)
       }
+      return
+    }
+
+    const body = new FormData()
+    body.set('file', file)
+    try {
+      const response = await fetch('/api/admin/assets', { method: 'POST', body })
+      const result = (await response.json()) as {
+        url?: string
+        path?: string
+        contentType?: string
+        error?: { message?: string }
+      }
+      if (!response.ok || !result.url)
+        throw new Error(result.error?.message ?? 'No se pudo subir el archivo.')
+      await navigator.clipboard.writeText(result.url)
+      setUploadMessage('Asset cargado; su URL pública se copió para insertarla en el contenido.')
     } catch (reason) {
       setError(reason instanceof Error ? reason.message : 'No se pudo subir el archivo.')
     }
@@ -438,12 +601,34 @@ export function AdminDashboard({ email }: { email: string }) {
                   type="file"
                   accept="image/*,application/pdf,audio/*,video/mp4"
                   className="sr-only"
+                  disabled={uploadProgress !== null}
                   onChange={(event) => {
                     void upload(event.target.files?.[0])
                     event.currentTarget.value = ''
                   }}
                 />
               </label>
+              {uploadProgress ? (
+                <div className="w-full text-sm text-muted" role="status" aria-live="polite">
+                  <p>
+                    {uploadProgress.stage === 'checking'
+                      ? 'Validando el MP4 seleccionado…'
+                      : uploadProgress.stage === 'authorizing'
+                        ? 'Solicitando autorización temporal…'
+                        : uploadProgress.stage === 'uploading'
+                          ? `Subiendo directamente a Supabase Storage: ${uploadProgress.percentage}%`
+                          : 'Comprobando tipo, tamaño y duración en Supabase…'}
+                  </p>
+                  {uploadProgress.stage === 'uploading' ? (
+                    <progress
+                      className="mt-2 block h-2 w-full accent-aqua"
+                      aria-label="Progreso de carga del video"
+                      max={100}
+                      value={uploadProgress.percentage}
+                    />
+                  ) : null}
+                </div>
+              ) : null}
               {resource !== 'site_settings' && resource !== 'ambient_music' ? (
                 <button
                   type="button"
@@ -468,8 +653,9 @@ export function AdminDashboard({ email }: { email: string }) {
           </div>
           <p className="mt-2 text-sm text-muted">
             Conserva `id`, `status` y los campos requeridos. Publicado, borrador y archivado son
-            estados independientes. Los MP4 de proyecto deben durar entre 5 y 120 segundos; guarda
-            el registro para publicar los cambios.
+            estados independientes. Los MP4 de proyecto deben pesar como máximo 50 MB y durar entre
+            5 y 60 segundos; los más largos deben añadirse como enlace de YouTube o Vimeo. Guarda el
+            registro para publicar los cambios.
           </p>
           {resource === 'projects' && videoAsset ? (
             <fieldset className="mt-4 grid gap-4 rounded-2xl border border-line bg-surface-2 p-4 sm:grid-cols-2">
