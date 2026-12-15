@@ -81,6 +81,7 @@ export type ProjectSummary = {
   featured: boolean | null
   likesBase: number
   demoUrl: string | null
+  productUrl: string | null
   codeUrl: string | null
   coverImage: ContentImage | null
   video?: ProjectVideo | null
