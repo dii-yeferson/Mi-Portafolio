@@ -16,6 +16,7 @@ import type { ProjectSummary } from '@/lib/content/types'
 export type ProjectCardData = ProjectSummary
 
 function externalUrl(project: ProjectCardData) {
+  if (isSafeExternalUrl(project.productUrl)) return project.productUrl
   if (isSafeExternalUrl(project.demoUrl)) return project.demoUrl
   if (isSafeExternalUrl(project.codeUrl)) return project.codeUrl
   return null
