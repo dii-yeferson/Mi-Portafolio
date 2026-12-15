@@ -107,6 +107,11 @@ async function uploadProjectVideo(
   const uploadPath = authorization.path
   const uploadToken = authorization.token
   const bucket = authorization.bucket
+  const { data: authData, error: authError } = await createSupabaseBrowserClient().auth.getSession()
+  const accessToken = authData.session?.access_token
+  if (authError || !accessToken) {
+    throw new Error('La sesión de administrador expiró. Vuelve a iniciar sesión.')
+  }
 
   const config = getSupabasePublicConfig()
   if (!config) throw new Error('Supabase no está configurado para cargar videos.')
@@ -122,7 +127,11 @@ async function uploadProjectVideo(
   await new Promise<void>((resolve, reject) => {
     const upload = new TusUpload(file, {
       endpoint: `${storageUrl.origin}/storage/v1/upload/resumable`,
-      headers: { apikey: config.anonKey, 'x-signature': uploadToken },
+      headers: {
+        apikey: config.anonKey,
+        authorization: `Bearer ${accessToken}`,
+        'x-signature': uploadToken,
+      },
       metadata: {
         bucketName: bucket,
         objectName: uploadPath,
