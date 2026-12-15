@@ -148,7 +148,9 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
       <article className="pb-24 lg:pb-28">
         <div className="container-page">
           <div className="surface-card overflow-hidden rounded-[1.75rem] p-2">
-            {hasImageAsset(project.coverImage) ? (
+            {project.video ? (
+              <ProjectVideoPlayer video={project.video} title={project.title} lang={lang} />
+            ) : hasImageAsset(project.coverImage) ? (
               <ContentImageView
                 image={project.coverImage}
                 width={1600}
@@ -167,9 +169,7 @@ export default async function ProjectPage({ params }: ProjectPageProps) {
             )}
           </div>
 
-          {project.video ? (
-            <ProjectVideoPlayer video={project.video} title={project.title} lang={lang} />
-          ) : project.videoUrl ? (
+          {!project.video && project.videoUrl ? (
             <div className="mt-4 aspect-video w-full overflow-hidden bg-black">
               <iframe
                 src={project.videoUrl}
