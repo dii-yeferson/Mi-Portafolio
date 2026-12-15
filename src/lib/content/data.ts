@@ -290,6 +290,7 @@ function toProjectSummary(row: ProjectRow, lang: Locale): ProjectSummary {
     demoUrl: nullableString(data.demoUrl),
     codeUrl: nullableString(data.codeUrl),
     coverImage: contentImage(data.coverImage),
+    video: projectVideo(data.videoAsset),
   }
 }
 
