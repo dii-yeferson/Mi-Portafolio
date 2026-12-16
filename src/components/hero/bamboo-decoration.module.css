@@ -1,45 +1,71 @@
 .frame {
   position: fixed;
-  inset: 0 auto 0 0;
-  width: min(56vw, 44rem);
+  z-index: 0;
+  inset: 0 auto auto 0;
+  width: min(56vw, 46rem);
+  height: 100svh;
   overflow: hidden;
   pointer-events: none;
+  background: transparent;
+  -webkit-mask-image:
+    linear-gradient(90deg, #000 0%, #000 48%, transparent 100%),
+    linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, #000 0%, #000 48%, transparent 100%),
+    linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+  mask-composite: intersect;
 }
 
-.image {
+.darkLayer,
+.lightLayer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 360ms ease-in-out;
+}
+
+.darkLayer {
+  opacity: 1;
+}
+
+:global(html[data-theme='light']) .darkLayer {
+  opacity: 0;
+}
+
+:global(html[data-theme='light']) .lightLayer {
+  opacity: 1;
+}
+
+.canvas,
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
   object-fit: cover;
   object-position: left bottom;
-  transform-origin: left bottom;
-  animation: bamboo-sway 12s ease-in-out infinite alternate;
-  will-change: transform;
-  transition: opacity 320ms ease-in-out;
 }
 
-.darkImage {
-  opacity: 0.9;
-  mix-blend-mode: screen;
-}
-
-.lightImage {
+.canvas {
   opacity: 0;
-  mix-blend-mode: multiply;
+  transition: opacity 160ms ease-out;
 }
 
-:global(html[data-theme='light']) .darkImage {
+.fallback {
+  opacity: 1;
+  transition: opacity 160ms ease-out;
+}
+
+.darkLayer[data-ready='true'] .canvas,
+.lightLayer[data-ready='true'] .canvas {
+  opacity: 1;
+}
+
+.darkLayer[data-ready='true'] .fallback,
+.lightLayer[data-ready='true'] .fallback {
   opacity: 0;
-}
-
-:global(html[data-theme='light']) .lightImage {
-  opacity: 0.9;
-}
-
-@keyframes bamboo-sway {
-  from {
-    transform: translateX(-2px) rotate(-1deg);
-  }
-  to {
-    transform: translateX(4px) rotate(1deg);
-  }
 }
 
 @media (min-width: 48rem) and (max-width: 64rem) {
@@ -47,16 +73,20 @@
     width: 36vw;
   }
 
-  .image {
-    opacity: 0.58;
+  .darkLayer {
+    opacity: 0.62;
   }
 
-  :global(html[data-theme='light']) .darkImage {
+  .lightLayer {
     opacity: 0;
   }
 
-  :global(html[data-theme='light']) .lightImage {
-    opacity: 0.58;
+  :global(html[data-theme='light']) .darkLayer {
+    opacity: 0;
+  }
+
+  :global(html[data-theme='light']) .lightLayer {
+    opacity: 0.62;
   }
 }
 
@@ -67,9 +97,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .image {
-    animation: none;
-    transform: none;
-    will-change: auto;
+  .darkLayer,
+  .lightLayer,
+  .canvas,
+  .fallback {
+    transition: none;
   }
 }
