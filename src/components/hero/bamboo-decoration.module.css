@@ -1,0 +1,75 @@
+.frame {
+  position: fixed;
+  inset: 0 auto 0 0;
+  width: min(56vw, 44rem);
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.image {
+  object-fit: cover;
+  object-position: left bottom;
+  transform-origin: left bottom;
+  animation: bamboo-sway 12s ease-in-out infinite alternate;
+  will-change: transform;
+  transition: opacity 320ms ease-in-out;
+}
+
+.darkImage {
+  opacity: 0.9;
+  mix-blend-mode: screen;
+}
+
+.lightImage {
+  opacity: 0;
+  mix-blend-mode: multiply;
+}
+
+:global(html[data-theme='light']) .darkImage {
+  opacity: 0;
+}
+
+:global(html[data-theme='light']) .lightImage {
+  opacity: 0.9;
+}
+
+@keyframes bamboo-sway {
+  from {
+    transform: translateX(-2px) rotate(-1deg);
+  }
+  to {
+    transform: translateX(4px) rotate(1deg);
+  }
+}
+
+@media (min-width: 48rem) and (max-width: 64rem) {
+  .frame {
+    width: 36vw;
+  }
+
+  .image {
+    opacity: 0.58;
+  }
+
+  :global(html[data-theme='light']) .darkImage {
+    opacity: 0;
+  }
+
+  :global(html[data-theme='light']) .lightImage {
+    opacity: 0.58;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .frame {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .image {
+    animation: none;
+    transform: none;
+    will-change: auto;
+  }
+}

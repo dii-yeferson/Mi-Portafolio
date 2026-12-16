@@ -2,6 +2,7 @@ import type { Metadata, Viewport } from 'next'
 import localFont from 'next/font/local'
 import { notFound } from 'next/navigation'
 
+import { BambooDecoration } from '@/components/hero/bamboo-decoration'
 import { SiteFooter } from '@/components/layout/site-footer'
 import { SiteHeader } from '@/components/layout/site-header'
 import { MotionProvider } from '@/components/motion-provider'
@@ -82,7 +83,9 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
         <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
       </head>
       <body>
-        <I18nProvider lang={locale}>
+        <BambooDecoration />
+        <div className="relative z-[1]">
+          <I18nProvider lang={locale}>
           <AmbientSoundProvider config={music}>
             <MotionProvider>
               <a
@@ -98,7 +101,8 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
               <SmoothScroll />
             </MotionProvider>
           </AmbientSoundProvider>
-        </I18nProvider>
+          </I18nProvider>
+        </div>
       </body>
     </html>
   )
