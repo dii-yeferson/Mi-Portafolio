@@ -110,7 +110,7 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
     const timeLocation = gl.getUniformLocation(program, 'uTime')
     const animateLocation = gl.getUniformLocation(program, 'uAnimate')
 
-    const image = new Image()
+    const image = new window.Image()
     image.decoding = 'async'
     let ready = false
     let running = false
@@ -186,7 +186,9 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
     }
     image.src = src
 
-    const intersection = new IntersectionObserver(([entry]) => {
+    const intersection = new IntersectionObserver((entries) => {
+      const entry = entries[0]
+      if (!entry) return
       visible = entry.isIntersecting
       sync()
     })
@@ -247,3 +249,4 @@ export function BambooDecoration() {
     </>
   )
 }
+
