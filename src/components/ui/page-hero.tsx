@@ -6,6 +6,8 @@ import { Accent, plainText } from '@/i18n/accent'
 import { type Locale, localePath } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 
+import styles from './page-hero.module.css'
+
 type Crumb = { href: string; label: string }
 
 /** Cabecera de páginas internas: migas, etiqueta, título que se arma en 3D y bajada. */
@@ -31,12 +33,11 @@ export function PageHero({
     <section className="relative isolate overflow-hidden">
       <div
         aria-hidden="true"
-        className="absolute inset-0 -z-10 bg-[radial-gradient(50%_80%_at_85%_0%,rgb(var(--accent-rgb)/0.11),transparent_65%),radial-gradient(40%_60%_at_0%_0%,rgb(var(--accent-rgb)/0.06),transparent_70%)]"
+        className={`absolute inset-0 -z-10 bg-[radial-gradient(50%_80%_at_85%_0%,rgb(var(--accent-rgb)/0.11),transparent_65%),radial-gradient(40%_60%_at_0%_0%,rgb(var(--accent-rgb)/0.06),transparent_70%)] ${styles.atmosphere}`}
       />
-      <div aria-hidden="true" className="grain absolute inset-0 -z-10 opacity-[0.12]" />
       <div
         aria-hidden="true"
-        className="absolute inset-x-0 bottom-0 -z-10 h-32 bg-linear-to-b from-transparent to-background"
+        className={`grain absolute inset-0 -z-10 opacity-[0.12] ${styles.atmosphere}`}
       />
       <div className="container-page pt-36 pb-14 lg:pt-44 lg:pb-20">
         <nav aria-label={t.breadcrumbs} className="animate-rise">

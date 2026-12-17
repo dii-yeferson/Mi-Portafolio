@@ -49,12 +49,18 @@ export function HeroSection({
 
   return (
     <section id="inicio" aria-labelledby="hero-title" className="relative isolate overflow-hidden">
-      <div aria-hidden="true" className="absolute inset-0 -z-10">
+      <div
+        aria-hidden="true"
+        className="absolute inset-0 -z-10"
+        style={{
+          maskImage: 'linear-gradient(to bottom, black calc(100% - 10rem), transparent 100%)',
+          WebkitMaskImage: 'linear-gradient(to bottom, black calc(100% - 10rem), transparent 100%)',
+        }}
+      >
         <div className="absolute inset-0 bg-[radial-gradient(55%_65%_at_78%_42%,rgb(var(--accent-rgb)/0.13),transparent_65%),radial-gradient(40%_45%_at_88%_20%,rgb(var(--accent-rgb)/0.09),transparent_70%),radial-gradient(45%_50%_at_8%_100%,rgb(var(--accent-rgb)/0.045),transparent_70%)]" />
         <div className="aurora-blob absolute top-[8%] right-[2%] size-[38rem] max-w-[90vw] rounded-full bg-[conic-gradient(from_120deg,rgb(var(--accent-rgb)/0.12),rgb(var(--accent-rgb)/0.035),rgb(var(--accent-rgb)/0.14),rgb(var(--accent-rgb)/0.12))] opacity-80 blur-3xl" />
         <div className="absolute inset-0 bg-[linear-gradient(rgb(var(--ink-rgb)/0.03)_1px,transparent_1px),linear-gradient(90deg,rgb(var(--ink-rgb)/0.03)_1px,transparent_1px)] [mask-image:radial-gradient(65%_60%_at_70%_45%,black,transparent)] bg-[size:72px_72px]" />
         <div className="grain absolute inset-0 opacity-[0.12]" />
-        <div className="absolute inset-x-0 bottom-0 h-40 bg-linear-to-b from-transparent to-background" />
       </div>
 
       <div className="container-page grid min-h-[min(100svh,60rem)] grid-cols-1 items-center gap-6 pt-32 pb-14 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)] lg:gap-4 lg:pt-28 lg:pb-16">

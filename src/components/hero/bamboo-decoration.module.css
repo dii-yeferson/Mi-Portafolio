@@ -1,0 +1,105 @@
+.frame {
+  position: fixed;
+  z-index: 0;
+  inset: 0 auto 0 0;
+  width: min(56vw, 46rem);
+  overflow: clip;
+  pointer-events: none;
+  background: transparent;
+  -webkit-mask-image:
+    linear-gradient(90deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 7%, #000 86%, transparent 100%);
+  -webkit-mask-composite: source-in;
+  mask-image:
+    linear-gradient(90deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 7%, #000 86%, transparent 100%);
+  mask-composite: intersect;
+}
+
+.darkLayer,
+.lightLayer {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  transition: opacity 360ms ease-in-out;
+}
+
+.darkLayer {
+  opacity: 1;
+}
+
+:global(html[data-theme='light']) .darkLayer {
+  opacity: 0;
+}
+
+:global(html[data-theme='light']) .lightLayer {
+  opacity: 1;
+}
+
+.canvas,
+.fallback {
+  position: absolute;
+  inset: 0;
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: left bottom;
+}
+
+.canvas {
+  opacity: 0;
+  transition: opacity 160ms ease-out;
+}
+
+.fallback {
+  opacity: 1;
+  transition: opacity 160ms ease-out;
+}
+
+.darkLayer[data-ready='true'][data-renderer='webgl'] .canvas,
+.lightLayer[data-ready='true'][data-renderer='webgl'] .canvas {
+  opacity: 1;
+}
+
+.darkLayer[data-ready='true'] .fallback,
+.lightLayer[data-ready='true'] .fallback {
+  opacity: 0;
+}
+
+@media (min-width: 48rem) and (max-width: 64rem) {
+  .frame {
+    width: 36vw;
+  }
+
+  .darkLayer {
+    opacity: 0.62;
+  }
+
+  .lightLayer {
+    opacity: 0;
+  }
+
+  :global(html[data-theme='light']) .darkLayer {
+    opacity: 0;
+  }
+
+  :global(html[data-theme='light']) .lightLayer {
+    opacity: 0.62;
+  }
+}
+
+@media (max-width: 47.999rem) {
+  .frame {
+    display: none;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .darkLayer,
+  .lightLayer,
+  .canvas,
+  .fallback {
+    transition: none;
+  }
+}
