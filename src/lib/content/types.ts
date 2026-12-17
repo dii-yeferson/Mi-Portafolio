@@ -2,6 +2,14 @@ import type { Locale } from '@/i18n/config'
 
 export type ContentStatus = 'draft' | 'published' | 'archived'
 
+export type ContentCategory = {
+  id: string
+  name_es: string
+  name_en: string
+  slug: string
+  sort_order: number
+}
+
 export type ContentImage = {
   _key?: string
   url: string
@@ -76,6 +84,7 @@ export type ProjectSummary = {
   title: string
   slug: string
   category: string[]
+  categoryIds: string[]
   shortDescription: string
   technologies: string[]
   featured: boolean | null
@@ -118,13 +127,9 @@ export type CertificationItem = {
   title: string
   issuer: string
   category:
-    | 'big-data'
-    | 'business-intelligence'
-    | 'cloud'
-    | 'data-science'
-    | 'machine-learning'
-    | 'other'
-    | 'programming'
+    'big-data' | 'business-intelligence' | 'cloud' | 'data-science' | 'machine-learning' | 'other'
+  categoryId?: string | null
+  categoryName?: string | null | 'programming'
   iconKey:
     | 'analytics'
     | 'big-data'

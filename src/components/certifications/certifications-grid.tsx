@@ -62,7 +62,9 @@ export function CertificationsGrid({
                     ) : null}
                   </p>
                   <p className="sr-only">
-                    {t.certifications.category(certificationCategoryLabel(item.category, lang))}
+                    {t.certifications.category(
+                      item.categoryName ?? certificationCategoryLabel(item.category, lang),
+                    )}
                   </p>
                 </div>
                 <Medal className="hidden h-9 w-7 shrink-0 opacity-90 sm:block transition-transform duration-500 ease-[cubic-bezier(.22,1.12,.36,1)] group-hover:-rotate-6" />

@@ -8,7 +8,12 @@ import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { toCertificationViews } from '@/lib/certifications'
 import { buildPageMetadata } from '@/lib/seo'
-import { getCertifications, getSiteSettings, getSocialLinks } from '@/lib/content/data'
+import {
+  getCertificationCategories,
+  getCertifications,
+  getSiteSettings,
+  getSocialLinks,
+} from '@/lib/content/data'
 
 export async function generateMetadata({
   params,
@@ -28,8 +33,9 @@ export default async function CertificationsPage({ params }: PageProps<'/[lang]/
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const t = getDictionary(lang)
-  const [certifications, settings, socialLinks] = await Promise.all([
-    getCertifications(),
+  const [certifications, categories, settings, socialLinks] = await Promise.all([
+    getCertifications(lang),
+    getCertificationCategories(),
     getSiteSettings(lang),
     getSocialLinks(lang),
   ])
@@ -44,7 +50,10 @@ export default async function CertificationsPage({ params }: PageProps<'/[lang]/
       />
       <section aria-label={t.certifications.catalog} className="pb-24 lg:pb-32">
         <div className="container-page">
-          <CertificationsCatalog certifications={toCertificationViews(certifications, lang)} />
+          <CertificationsCatalog
+            certifications={toCertificationViews(certifications, lang)}
+            categories={categories}
+          />
         </div>
       </section>
       <ContactSection settings={settings} socialLinks={socialLinks} lang={lang} />

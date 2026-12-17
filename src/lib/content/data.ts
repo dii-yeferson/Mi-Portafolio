@@ -14,6 +14,8 @@ import {
 import { DEFAULT_LOCALE, type Locale } from '@/i18n/config'
 import { getVideoEmbedUrl } from '@/lib/content/video'
 import { parseYouTubeId } from '@/lib/youtube'
+import { certificationCategoryLabel, projectCategoryLabel } from '@/i18n/labels'
+import { CERTIFICATION_CATEGORIES, PROJECT_CATEGORIES } from '@/lib/taxonomy'
 import { isSupabaseConfigured } from '@/lib/supabase/config'
 import { createSupabaseServerClient } from '@/lib/supabase/server'
 import { createSupabaseServiceClient } from '@/lib/supabase/service'
@@ -23,6 +25,7 @@ import { isSupportedProjectVideoDuration } from '@/lib/content/media-validation'
 
 import type {
   CertificationItem,
+  ContentCategory,
   ContentImage,
   ProjectDetail,
   ProjectSummary,
@@ -56,6 +59,22 @@ type CertificationRow = {
   sort_order: number
   issue_date: string | null
   data: Json
+}
+type ProjectCategoryAssignmentRow = {
+  project_id: string
+  category_id: string
+  name_es: string
+  name_en: string
+  slug: string
+  sort_order: number
+}
+type CertificationCategoryAssignmentRow = {
+  certification_id: string
+  category_id: string
+  name_es: string
+  name_en: string
+  slug: string
+  sort_order: number
 }
 type SocialLinkRow = {
   id: string
@@ -99,6 +118,16 @@ function string(value: unknown, fallback = ''): string {
 
 function nullableString(value: unknown): string | null {
   return typeof value === 'string' && value.length > 0 ? value : null
+}
+
+function isMissingCategorySchema(error: { code?: string; message?: string } | null) {
+  return (
+    error?.code === 'PGRST205' ||
+    error?.code === '42P01' ||
+    /could not find the table .* in the schema cache|relation .* does not exist/i.test(
+      error?.message ?? '',
+    )
+  )
 }
 
 function strings(value: unknown): string[] {
@@ -276,13 +305,22 @@ function toSettings(data: Json, lang: Locale): SiteSettingsData {
   }
 }
 
-function toProjectSummary(row: ProjectRow, lang: Locale): ProjectSummary {
+function toProjectSummary(
+  row: ProjectRow,
+  lang: Locale,
+  assignments: ProjectCategoryAssignmentRow[] = [],
+): ProjectSummary {
   const data = record(row.data)
+  const legacyCategories = strings(data.category)
+  const categoryNames = assignments.map((category) =>
+    lang === 'en' ? category.name_en : category.name_es,
+  )
   return {
     _id: row.id,
     title: localized(data, 'title', lang) || row.title,
     slug: row.slug,
-    category: strings(data.category),
+    category: categoryNames.length ? categoryNames : legacyCategories,
+    categoryIds: assignments.length ? assignments.map((category) => category.category_id) : [],
     shortDescription: localized(data, 'shortDescription', lang),
     technologies: strings(data.technologies),
     featured: row.featured,
@@ -295,9 +333,13 @@ function toProjectSummary(row: ProjectRow, lang: Locale): ProjectSummary {
   }
 }
 
-function toProjectDetail(row: ProjectRow, lang: Locale): ProjectDetail {
+function toProjectDetail(
+  row: ProjectRow,
+  lang: Locale,
+  assignments: ProjectCategoryAssignmentRow[] = [],
+): ProjectDetail {
   const data = record(row.data)
-  const summary = toProjectSummary(row, lang)
+  const summary = toProjectSummary(row, lang, assignments)
   const metrics = Array.isArray(data.metrics) ? data.metrics : []
   const gallery = Array.isArray(data.gallery) ? data.gallery : []
   return {
@@ -322,13 +364,19 @@ function toProjectDetail(row: ProjectRow, lang: Locale): ProjectDetail {
   }
 }
 
-function toCertification(row: CertificationRow): CertificationItem {
+function toCertification(
+  row: CertificationRow,
+  assignment?: CertificationCategoryAssignmentRow,
+  lang: Locale = DEFAULT_LOCALE,
+): CertificationItem {
   const data = record(row.data)
   return {
     _id: row.id,
     title: row.title,
     issuer: string(data.issuer),
     category: string(data.category, 'other') as CertificationItem['category'],
+    categoryId: assignment?.category_id ?? null,
+    categoryName: assignment ? (lang === 'en' ? assignment.name_en : assignment.name_es) : null,
     iconKey: nullableString(data.iconKey) as CertificationItem['iconKey'],
     issueDate: row.issue_date ?? string(data.issueDate),
     expiresAt: nullableString(data.expiresAt),
@@ -386,15 +434,31 @@ const cachedSettings = unstable_cache(
 const cachedProjects = unstable_cache(
   async (lang: Locale): Promise<ProjectSummary[]> => {
     if (!isSupabaseConfigured) return getDemoProjects(lang)
-    const { data, error } = await getPublicClient()
-      .from('projects')
-      .select('id, slug, title, status, sort_order, featured, likes_base, data, updated_at')
-      .eq('status', 'published')
-      .order('sort_order')
-      .order('created_at', { ascending: false })
-      .returns<ProjectRow[]>()
+    const client = getPublicClient()
+    const [{ data, error }, { data: assignments, error: categoryError }] = await Promise.all([
+      client
+        .from('projects')
+        .select('id, slug, title, status, sort_order, featured, likes_base, data, updated_at')
+        .eq('status', 'published')
+        .order('sort_order')
+        .order('created_at', { ascending: false })
+        .returns<ProjectRow[]>(),
+      client
+        .from('project_category_public')
+        .select('project_id, category_id, name_es, name_en, slug, sort_order')
+        .order('sort_order')
+        .returns<ProjectCategoryAssignmentRow[]>(),
+    ])
     if (error) throw new Error(`No se pudieron leer los proyectos: ${error.message}`)
-    return (data ?? []).map((row) => toProjectSummary(row, lang))
+    if (categoryError && !isMissingCategorySchema(categoryError))
+      throw new Error(`No se pudieron leer las categorías de proyectos: ${categoryError.message}`)
+    const byProject = new Map<string, ProjectCategoryAssignmentRow[]>()
+    for (const assignment of assignments ?? []) {
+      const current = byProject.get(assignment.project_id) ?? []
+      current.push(assignment)
+      byProject.set(assignment.project_id, current)
+    }
+    return (data ?? []).map((row) => toProjectSummary(row, lang, byProject.get(row.id)))
   },
   ['content-projects'],
   { tags: ['project'], revalidate: 300 },
@@ -405,14 +469,24 @@ const cachedProjectBySlug = unstable_cache(
     if (!SLUG_PATTERN.test(slug)) return null
     if (!isSupabaseConfigured)
       return getDemoProjects(lang).find((project) => project.slug === slug) ?? null
-    const { data, error } = await getPublicClient()
+    const client = getPublicClient()
+    const { data, error } = await client
       .from('projects')
       .select('id, slug, title, status, sort_order, featured, likes_base, data, updated_at')
       .eq('slug', slug)
       .eq('status', 'published')
       .maybeSingle()
     if (error) throw new Error(`No se pudo leer el proyecto: ${error.message}`)
-    return data ? toProjectDetail(data as ProjectRow, lang) : null
+    if (!data) return null
+    const { data: assignments, error: categoryError } = await client
+      .from('project_category_public')
+      .select('project_id, category_id, name_es, name_en, slug, sort_order')
+      .eq('project_id', data.id)
+      .order('sort_order')
+      .returns<ProjectCategoryAssignmentRow[]>()
+    if (categoryError && !isMissingCategorySchema(categoryError))
+      throw new Error(`No se pudieron leer las categorías del proyecto: ${categoryError.message}`)
+    return toProjectDetail(data as ProjectRow, lang, assignments ?? [])
   },
   ['content-project-by-slug'],
   { tags: ['project'], revalidate: 300 },
@@ -439,20 +513,120 @@ const cachedProjectSlugs = unstable_cache(
 )
 
 const cachedCertifications = unstable_cache(
-  async (): Promise<CertificationItem[]> => {
-    if (!isSupabaseConfigured) return DEMO_CERTIFICATIONS
-    const { data, error } = await getPublicClient()
-      .from('certifications')
-      .select('id, title, status, sort_order, issue_date, data')
-      .eq('status', 'published')
-      .order('sort_order')
-      .order('issue_date', { ascending: false })
-      .returns<CertificationRow[]>()
+  async (lang: Locale = DEFAULT_LOCALE): Promise<CertificationItem[]> => {
+    if (!isSupabaseConfigured)
+      return DEMO_CERTIFICATIONS.map((item) => ({
+        ...item,
+        categoryId: item.category,
+        categoryName: certificationCategoryLabel(item.category, lang),
+      }))
+    const client = getPublicClient()
+    const [{ data, error }, { data: assignments, error: categoryError }] = await Promise.all([
+      client
+        .from('certifications')
+        .select('id, title, status, sort_order, issue_date, data')
+        .eq('status', 'published')
+        .order('sort_order')
+        .order('issue_date', { ascending: false })
+        .returns<CertificationRow[]>(),
+      client
+        .from('certification_category_public')
+        .select('certification_id, category_id, name_es, name_en, slug, sort_order')
+        .order('sort_order')
+        .returns<CertificationCategoryAssignmentRow[]>(),
+    ])
     if (error) throw new Error(`No se pudieron leer las certificaciones: ${error.message}`)
-    return (data ?? []).map(toCertification)
+    if (categoryError && !isMissingCategorySchema(categoryError))
+      throw new Error(
+        `No se pudieron leer las categorías de certificaciones: ${categoryError.message}`,
+      )
+    const byCertification = new Map(
+      (assignments ?? []).map((assignment) => [assignment.certification_id, assignment]),
+    )
+    return (data ?? []).map((row) => toCertification(row, byCertification.get(row.id), lang))
   },
   ['content-certifications'],
   { tags: ['certification'], revalidate: 300 },
+)
+
+const cachedProjectCategories = unstable_cache(
+  async (): Promise<ContentCategory[]> => {
+    if (!isSupabaseConfigured) {
+      const values = new Set(getDemoProjects(DEFAULT_LOCALE).flatMap((project) => project.category))
+      return PROJECT_CATEGORIES.filter((category) => values.has(category.value)).map(
+        (category, index) => ({
+          id: category.value,
+          name_es: projectCategoryLabel(category.value, 'es'),
+          name_en: projectCategoryLabel(category.value, 'en'),
+          slug: category.value,
+          sort_order: index * 10,
+        }),
+      )
+    }
+    const { data, error } = await getPublicClient()
+      .from('project_category_public')
+      .select('category_id, name_es, name_en, slug, sort_order')
+      .order('sort_order')
+      .returns<Array<Omit<ProjectCategoryAssignmentRow, 'project_id'>>>()
+    if (error && !isMissingCategorySchema(error))
+      throw new Error(`No se pudieron leer las categorías de proyectos: ${error.message}`)
+    return [
+      ...new Map(
+        (data ?? []).map((row) => [
+          row.category_id,
+          {
+            id: row.category_id,
+            name_es: row.name_es,
+            name_en: row.name_en,
+            slug: row.slug,
+            sort_order: row.sort_order,
+          },
+        ]),
+      ).values(),
+    ]
+  },
+  ['content-project-categories'],
+  { tags: ['projectCategory', 'project'], revalidate: 300 },
+)
+
+const cachedCertificationCategories = unstable_cache(
+  async (): Promise<ContentCategory[]> => {
+    if (!isSupabaseConfigured) {
+      const values = new Set<string>(DEMO_CERTIFICATIONS.map((item) => item.category))
+      return CERTIFICATION_CATEGORIES.filter((category) => values.has(category.value)).map(
+        (category, index) => ({
+          id: category.value,
+          name_es: certificationCategoryLabel(category.value, 'es'),
+          name_en: certificationCategoryLabel(category.value, 'en'),
+          slug: category.value,
+          sort_order: index * 10,
+        }),
+      )
+    }
+    const { data, error } = await getPublicClient()
+      .from('certification_category_public')
+      .select('category_id, name_es, name_en, slug, sort_order')
+      .order('sort_order')
+      .returns<Array<Omit<CertificationCategoryAssignmentRow, 'certification_id'>>>()
+    if (error && !isMissingCategorySchema(error))
+      throw new Error(`No se pudieron leer las categorías de certificaciones: ${error.message}`)
+    return [
+      ...new Map(
+        (data ?? []).map((row) => [
+          row.category_id,
+          {
+            id: row.category_id,
+            name_es: row.name_es,
+            name_en: row.name_en,
+            slug: row.slug,
+            sort_order: row.sort_order,
+          },
+        ]),
+      ).values(),
+    ]
+  },
+  ['content-certification-categories'],
+  { tags: ['certificationCategory', 'certification'], revalidate: 300 },
 )
 
 const cachedSocialLinks = unstable_cache(
@@ -493,7 +667,11 @@ export const getSiteSettings = cache((lang: Locale = DEFAULT_LOCALE) => cachedSe
 export const getProjects = cache(cachedProjects)
 export const getProjectBySlug = cache(cachedProjectBySlug)
 export const getProjectSlugs = cache(cachedProjectSlugs)
-export const getCertifications = cache(cachedCertifications)
+export const getCertifications = cache((lang: Locale = DEFAULT_LOCALE) =>
+  cachedCertifications(lang),
+)
+export const getProjectCategories = cache(cachedProjectCategories)
+export const getCertificationCategories = cache(cachedCertificationCategories)
 export const getSocialLinks = cache(cachedSocialLinks)
 export const getRecommendations = cache(cachedRecommendations)
 

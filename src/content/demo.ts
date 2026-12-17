@@ -206,7 +206,7 @@ type DemoProject = ProjectDetail
 
 type DemoProjectSource = Omit<
   DemoProject,
-  'title' | 'shortDescription' | 'problem' | 'approach' | 'solution' | 'results'
+  'title' | 'shortDescription' | 'problem' | 'approach' | 'solution' | 'results' | 'categoryIds'
 > & {
   title: Bilingual
   shortDescription: Bilingual
@@ -355,6 +355,7 @@ export const DEMO_PROJECT_SOURCES: DemoProjectSource[] = [
 export function getDemoProjects(lang: Locale): DemoProject[] {
   return DEMO_PROJECT_SOURCES.map((project) => ({
     ...project,
+    categoryIds: project.category,
     title: pick(project.title, lang),
     shortDescription: pick(project.shortDescription, lang),
     problem: paragraphs(pick(project.problem, lang)),

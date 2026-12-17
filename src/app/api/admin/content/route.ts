@@ -312,7 +312,71 @@ export async function GET(request: NextRequest) {
     console.error('[admin] No se pudo leer contenido:', result.error.message)
     return jsonError(500, 'content_read_failed', 'No se pudo leer el contenido.')
   }
-  return NextResponse.json({ rows: result.data ?? [] }, { headers: NO_STORE_HEADERS })
+  const rows = result.data ?? []
+  if (resource.data === 'projects' && rows.length) {
+    const ids = rows.map((row) => String(row.id))
+    const assignments = await supabase
+      .from('project_category_assignments')
+      .select('project_id,category_id')
+      .in('project_id', ids)
+    if (assignments.error) {
+      console.error(
+        '[admin] No se pudieron leer las categorías del proyecto:',
+        assignments.error.message,
+      )
+      return jsonError(
+        500,
+        'category_read_failed',
+        'No se pudieron leer las categorías del proyecto.',
+      )
+    }
+    const byProject = new Map<string, string[]>()
+    for (const assignment of assignments.data ?? []) {
+      const current = byProject.get(assignment.project_id) ?? []
+      current.push(assignment.category_id)
+      byProject.set(assignment.project_id, current)
+    }
+    return NextResponse.json(
+      {
+        rows: rows.map((row) => ({ ...row, category_ids: byProject.get(String(row.id)) ?? [] })),
+      },
+      { headers: NO_STORE_HEADERS },
+    )
+  }
+  if (resource.data === 'certifications' && rows.length) {
+    const ids = rows.map((row) => String(row.id))
+    const assignments = await supabase
+      .from('certification_category_assignments')
+      .select('certification_id,category_id')
+      .in('certification_id', ids)
+    if (assignments.error) {
+      console.error(
+        '[admin] No se pudieron leer las categorías de certificación:',
+        assignments.error.message,
+      )
+      return jsonError(
+        500,
+        'category_read_failed',
+        'No se pudieron leer las categorías de certificación.',
+      )
+    }
+    const byCertification = new Map(
+      (assignments.data ?? []).map((assignment) => [
+        assignment.certification_id,
+        assignment.category_id,
+      ]),
+    )
+    return NextResponse.json(
+      {
+        rows: rows.map((row) => ({
+          ...row,
+          category_id: byCertification.get(String(row.id)) ?? null,
+        })),
+      },
+      { headers: NO_STORE_HEADERS },
+    )
+  }
+  return NextResponse.json({ rows }, { headers: NO_STORE_HEADERS })
 }
 
 export async function POST(request: NextRequest) {
@@ -333,6 +397,32 @@ export async function POST(request: NextRequest) {
     return jsonError(422, 'validation_error', 'El registro no cumple el formato esperado.')
 
   const supabase = await createSupabaseServerClient()
+  const categoryIds = parsed.data.record.category_ids
+  const categoryId = parsed.data.record.category_id
+  if (normalized.resource === 'projects' && categoryIds !== undefined) {
+    if (!Array.isArray(categoryIds) || categoryIds.some((id) => typeof id !== 'string'))
+      return jsonError(422, 'validation_error', 'Selecciona categorías de proyecto válidas.')
+    const uniqueIds = [...new Set(categoryIds)] as string[]
+    if (uniqueIds.length) {
+      const { data: validCategories, error: categoryError } = await supabase
+        .from('project_categories')
+        .select('id')
+        .in('id', uniqueIds)
+      if (categoryError || (validCategories?.length ?? 0) !== uniqueIds.length)
+        return jsonError(422, 'invalid_category', 'Una categoría de proyecto ya no existe.')
+    }
+  }
+  if (normalized.resource === 'certifications' && categoryId !== undefined && categoryId !== null) {
+    if (typeof categoryId !== 'string')
+      return jsonError(422, 'validation_error', 'Selecciona una categoría de certificación válida.')
+    const { data: category, error: categoryError } = await supabase
+      .from('certification_categories')
+      .select('id')
+      .eq('id', categoryId)
+      .maybeSingle()
+    if (categoryError || !category)
+      return jsonError(422, 'invalid_category', 'La categoría de certificación ya no existe.')
+  }
   const result = await (() => {
     switch (normalized.resource) {
       case 'site_settings':
@@ -354,7 +444,44 @@ export async function POST(request: NextRequest) {
     console.error('[admin] No se pudo guardar contenido:', error.message)
     return jsonError(500, 'content_write_failed', 'No se pudo guardar el contenido.')
   }
+  if (normalized.resource === 'projects' && categoryIds !== undefined) {
+    const { error: assignmentError } = await supabase.rpc('set_project_categories', {
+      p_project_id: normalized.row.id,
+      p_category_ids: [...new Set(categoryIds as string[])],
+    })
+    if (assignmentError) {
+      console.error(
+        '[admin] No se pudieron guardar las categorías del proyecto:',
+        assignmentError.message,
+      )
+      return jsonError(
+        500,
+        'category_assignment_failed',
+        'El contenido se guardó, pero no se pudieron actualizar sus categorías.',
+      )
+    }
+  }
+  if (normalized.resource === 'certifications' && categoryId !== undefined) {
+    const { error: assignmentError } = await supabase.rpc('set_certification_category', {
+      p_certification_id: normalized.row.id,
+      p_category_id: categoryId,
+    })
+    if (assignmentError) {
+      console.error(
+        '[admin] No se pudo guardar la categoría de certificación:',
+        assignmentError.message,
+      )
+      return jsonError(
+        500,
+        'category_assignment_failed',
+        'El contenido se guardó, pero no se pudo actualizar su categoría.',
+      )
+    }
+  }
   revalidateTag(tags[parsed.data.resource], { expire: 0 })
+  if (normalized.resource === 'projects') revalidateTag('projectCategory', { expire: 0 })
+  if (normalized.resource === 'certifications')
+    revalidateTag('certificationCategory', { expire: 0 })
   return NextResponse.json({ record: data }, { headers: NO_STORE_HEADERS })
 }
 
@@ -381,5 +508,7 @@ export async function DELETE(request: NextRequest) {
     return jsonError(500, 'content_delete_failed', 'No se pudo eliminar el contenido.')
   }
   revalidateTag(tags[resource.data], { expire: 0 })
+  if (resource.data === 'projects') revalidateTag('projectCategory', { expire: 0 })
+  if (resource.data === 'certifications') revalidateTag('certificationCategory', { expire: 0 })
   return NextResponse.json({ ok: true }, { headers: NO_STORE_HEADERS })
 }
