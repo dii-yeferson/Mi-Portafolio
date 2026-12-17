@@ -29,9 +29,9 @@ export function ProjectVideoPreview({
   useEffect(() => {
     const element = videoRef.current
     if (!element) return
-    if (!('IntersectionObserver' in window)) {
-      setIsVisible(true)
-      return
+    if (typeof IntersectionObserver === 'undefined') {
+      const frame = setTimeout(() => setIsVisible(true), 0)
+      return () => clearTimeout(frame)
     }
 
     const observer = new IntersectionObserver(
@@ -99,3 +99,4 @@ export function ProjectVideoPreview({
     </div>
   )
 }
+
