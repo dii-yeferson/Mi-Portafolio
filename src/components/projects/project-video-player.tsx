@@ -36,7 +36,12 @@ export function ProjectVideoPlayer({
       className="relative mx-auto w-full overflow-hidden rounded-[1.4rem] bg-black ring-1 ring-white/10"
       style={{
         aspectRatio: video.aspectRatio,
-        maxWidth: video.aspectRatio < 0.85 ? 'min(100%, 22rem)' : video.aspectRatio < 1.1 ? 'min(100%, 36rem)' : '100%',
+        maxWidth:
+          video.aspectRatio < 0.85
+            ? 'min(100%, 22rem)'
+            : video.aspectRatio < 1.1
+              ? 'min(100%, 36rem)'
+              : '100%',
         maxHeight: video.aspectRatio < 0.85 ? '80svh' : undefined,
       }}
     >

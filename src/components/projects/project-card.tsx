@@ -64,7 +64,11 @@ export function ProjectCard({ project, lang }: { project: ProjectCardData; lang:
   return (
     <article className="surface-card liquid card-hover spotlight group flex h-full flex-col overflow-hidden">
       <div className="relative aspect-[16/10] overflow-hidden border-b border-line">
-        <Cover project={project} lang={lang} sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw" />
+        <Cover
+          project={project}
+          lang={lang}
+          sizes="(min-width: 1024px) 33vw, (min-width: 640px) 50vw, 100vw"
+        />
         {project.featured ? (
           <span className="absolute top-3 left-3 inline-flex items-center gap-1.5 rounded-full border border-champagne/40 bg-black/55 px-2.5 py-1 text-sm font-extrabold text-[#ead3a2] backdrop-blur-md">
             <Star className="size-3 fill-current" aria-hidden="true" />

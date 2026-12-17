@@ -191,31 +191,31 @@ npm ci
 
 ## Variables de entorno
 
-| Variable                          | Obligatoria  | Uso                                                                      |
-| --------------------------------- | ------------ | ------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_SITE_URL`            | Producción   | URL canónica (SEO, Open Graph, sitemap). Respaldo: dominio de Vercel     |
-| `NEXT_PUBLIC_SUPABASE_URL`        | CMS activo   | URL del proyecto Supabase                                                |
-| `NEXT_PUBLIC_SUPABASE_ANON_KEY`   | CMS activo   | Clave pública de Supabase; RLS sigue siendo obligatoria                  |
-| `SUPABASE_SERVICE_ROLE_KEY`       | Admin/import | Solo servidor y scripts; nunca exponerla al navegador                    |
-| `ADMIN_EMAIL`                     | Provisionar  | Cuenta invitada/promovida por `npm run provision:admin`                  |
-| `SUPABASE_MIGRATION_TARGET`       | Importación  | Debe ser `local` para permitir `migrate:supabase -- --apply`             |
-| `SANITY_SOURCE_PROJECT_ID`        | Importación  | Proyecto original de Sanity                                              |
-| `SANITY_SOURCE_DATASET`           | Importación  | Dataset original; elección explícita                                     |
-| `SANITY_SOURCE_READ_TOKEN`        | Importación  | Token de lectura de Sanity                                               |
-| `NEXT_PUBLIC_SANITY_PROJECT_ID`   | Legado       | Conserva la configuración del proyecto de Sanity                         |
-| `NEXT_PUBLIC_SANITY_DATASET`      | Legado       | Dataset (por defecto `production`)                                       |
-| `NEXT_PUBLIC_STUDIO_ADMIN_EMAILS` | Legado       | Allowlist del antiguo Studio                                             |
-| `NEXT_PUBLIC_SANITY_API_VERSION`  | Legado       | Versión fija de la API (por defecto `2026-10-01`)                        |
-| `SANITY_REVALIDATE_SECRET`        | Legado       | Secreto del webhook Sanity → `/api/revalidate`                           |
-| `CONTENT_REVALIDATE_SECRET`       | No           | Revalidación firmada del CMS activo                                      |
-| `RESEND_API_KEY`                  | No           | Envío del formulario de contacto mediante [Resend](https://resend.com)   |
-| `CONTACT_FROM_EMAIL`              | No           | Remitente verificado en Resend                                           |
-| `CONTACT_TO_EMAIL`                | No           | Destinatario; si falta se usa el correo de _Configuración del sitio_     |
+| Variable                          | Obligatoria  | Uso                                                                         |
+| --------------------------------- | ------------ | --------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_SITE_URL`            | Producción   | URL canónica (SEO, Open Graph, sitemap). Respaldo: dominio de Vercel        |
+| `NEXT_PUBLIC_SUPABASE_URL`        | CMS activo   | URL del proyecto Supabase                                                   |
+| `NEXT_PUBLIC_SUPABASE_ANON_KEY`   | CMS activo   | Clave pública de Supabase; RLS sigue siendo obligatoria                     |
+| `SUPABASE_SERVICE_ROLE_KEY`       | Admin/import | Solo servidor y scripts; nunca exponerla al navegador                       |
+| `ADMIN_EMAIL`                     | Provisionar  | Cuenta invitada/promovida por `npm run provision:admin`                     |
+| `SUPABASE_MIGRATION_TARGET`       | Importación  | Debe ser `local` para permitir `migrate:supabase -- --apply`                |
+| `SANITY_SOURCE_PROJECT_ID`        | Importación  | Proyecto original de Sanity                                                 |
+| `SANITY_SOURCE_DATASET`           | Importación  | Dataset original; elección explícita                                        |
+| `SANITY_SOURCE_READ_TOKEN`        | Importación  | Token de lectura de Sanity                                                  |
+| `NEXT_PUBLIC_SANITY_PROJECT_ID`   | Legado       | Conserva la configuración del proyecto de Sanity                            |
+| `NEXT_PUBLIC_SANITY_DATASET`      | Legado       | Dataset (por defecto `production`)                                          |
+| `NEXT_PUBLIC_STUDIO_ADMIN_EMAILS` | Legado       | Allowlist del antiguo Studio                                                |
+| `NEXT_PUBLIC_SANITY_API_VERSION`  | Legado       | Versión fija de la API (por defecto `2026-10-01`)                           |
+| `SANITY_REVALIDATE_SECRET`        | Legado       | Secreto del webhook Sanity → `/api/revalidate`                              |
+| `CONTENT_REVALIDATE_SECRET`       | No           | Revalidación firmada del CMS activo                                         |
+| `RESEND_API_KEY`                  | No           | Envío del formulario de contacto mediante [Resend](https://resend.com)      |
+| `CONTACT_FROM_EMAIL`              | No           | Remitente verificado en Resend                                              |
+| `CONTACT_TO_EMAIL`                | No           | Destinatario; si falta se usa el correo de _Configuración del sitio_        |
 | `SANITY_API_WRITE_TOKEN`          | Legado       | Escrituras del antiguo CMS Sanity; no activa el panel ni los likes actuales |
-| `AUTH_SECRET`                     | No           | Firma la sesión de LinkedIn (mín. 32 caracteres, `openssl rand -hex 32`) |
-| `LINKEDIN_CLIENT_ID`              | No           | App de LinkedIn con «Sign In with LinkedIn using OpenID Connect»         |
-| `LINKEDIN_CLIENT_SECRET`          | No           | Secreto de esa app                                                       |
-| `GITHUB_TOKEN`                    | No           | Opcional: sube el límite de la API de GitHub (sin permisos)              |
+| `AUTH_SECRET`                     | No           | Firma la sesión de LinkedIn (mín. 32 caracteres, `openssl rand -hex 32`)    |
+| `LINKEDIN_CLIENT_ID`              | No           | App de LinkedIn con «Sign In with LinkedIn using OpenID Connect»            |
+| `LINKEDIN_CLIENT_SECRET`          | No           | Secreto de esa app                                                          |
+| `GITHUB_TOKEN`                    | No           | Opcional: sube el límite de la API de GitHub (sin permisos)                 |
 
 Sin `RESEND_API_KEY`, el formulario responde `503` y la interfaz ofrece el enlace
 `mailto:` como alternativa.
@@ -271,15 +271,15 @@ por esta vía, así que la persona puede pegarla (se valida que sea `linkedin.co
 Supabase Postgres es la fuente activa del contenido público y del panel. El panel gestiona estos
 grupos:
 
-| Grupo                  | Contenido administrado                                                                                               |
-| ---------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Configuración del sitio| Identidad, presentación, contacto, CV, retrato y contenido de portada.                                                |
-| Proyectos              | Título y descripción en español e inglés, slug, categoría, tecnologías, caso de estudio, enlaces, orden y visibilidad.|
-| Certificaciones        | Nombre, emisor, categoría, fechas, identificador, enlace de verificación, imagen y visibilidad.                       |
-| Enlaces sociales       | Etiqueta, URL, icono y estado visible.                                                                                |
-| Recomendaciones        | Autor, cargo, organización, texto, idioma, perfil y moderación. Las recibidas empiezan pendientes.                    |
-| Música ambiental       | Activación, volumen y fuente de audio o YouTube.                                                                      |
-| Medios                 | Imágenes, documentos, audio y videos de proyectos guardados en Storage.                                               |
+| Grupo                   | Contenido administrado                                                                                                 |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------- |
+| Configuración del sitio | Identidad, presentación, contacto, CV, retrato y contenido de portada.                                                 |
+| Proyectos               | Título y descripción en español e inglés, slug, categoría, tecnologías, caso de estudio, enlaces, orden y visibilidad. |
+| Certificaciones         | Nombre, emisor, categoría, fechas, identificador, enlace de verificación, imagen y visibilidad.                        |
+| Enlaces sociales        | Etiqueta, URL, icono y estado visible.                                                                                 |
+| Recomendaciones         | Autor, cargo, organización, texto, idioma, perfil y moderación. Las recibidas empiezan pendientes.                     |
+| Música ambiental        | Activación, volumen y fuente de audio o YouTube.                                                                       |
+| Medios                  | Imágenes, documentos, audio y videos de proyectos guardados en Storage.                                                |
 
 Los estados editoriales de proyectos son `draft`, `published` y `archived`; solo los publicados
 se muestran en el portafolio. Las recomendaciones solo se hacen públicas después de su aprobación.
@@ -304,22 +304,22 @@ El mismo endpoint mantiene compatibilidad con el webhook anterior de Sanity cuan
 
 ## API
 
-| Método            | Ruta                                 | Descripción                                                                                                      |
-| ----------------- | ------------------------------------ | ---------------------------------------------------------------------------------------------------------------- |
+| Método            | Ruta                                 | Descripción                                                                                                                                     |
+| ----------------- | ------------------------------------ | ----------------------------------------------------------------------------------------------------------------------------------------------- |
 | `GET`             | `/cv` · `/api/cv`                    | Redirige al CV activo alojado en Supabase Storage o en el proveedor de origen; si no hay CV, vuelve a contacto o responde `404` a clientes API. |
-| `POST`            | `/api/contact`                       | Formulario de contacto. JSON validado con Zod, honeypot, mismo origen, límite de 10 KB y 5 envíos/10 min por IP. |
-| `GET`             | `/api/search?q=`                     | Busca proyectos y certificaciones del contenido activo; admite idioma y límite. 60 consultas/min por IP.           |
-| `POST`            | `/api/revalidate`                    | Revalidación firmada del CMS activo o webhook legado de Sanity.                                                   |
-| `GET/POST/DELETE` | `/api/admin/content`                 | CRUD editorial autenticado; los borradores permanecen privados por RLS.                                          |
-| `POST`            | `/api/admin/assets`                  | Carga autenticada de imágenes, documentos y audio hasta 10 MiB.                                                  |
-| `POST`            | `/api/admin/assets/video-upload`     | Emite un token TUS temporal y limitado a una ruta para un administrador; no recibe el archivo.                   |
-| `POST`            | `validate-project-video` (Supabase)  | Verifica firma, tamaño y duración del MP4 ya almacenado y registra sus metadatos.                                |
-| `GET`             | `/api/health`                        | Sonda de disponibilidad.                                                                                         |
-| `GET`             | `/api/likes?slugs=`                  | Conteos de me gusta (`{ enabled, counts }`). 120 lecturas/min por IP.                                            |
-| `POST`            | `/api/likes`                         | `{ slug, action: "like" \| "unlike" }`, solo proyectos publicados. 30 votos/min por IP.                          |
-| `GET`             | `/api/og` · `/api/og/project/[slug]` | Imágenes 1200 × 630 para compartir (portada y cada proyecto), en `?lang=es\|en`.                                 |
-| `GET`             | `/api/auth/linkedin`                 | Inicia sesión con LinkedIn (OpenID Connect, `state` anti-CSRF).                                                  |
-| `POST`            | `/api/recommendations`               | Guarda en Supabase una recomendación pendiente; exige sesión firmada de LinkedIn. 3 envíos/10 min por IP.          |
+| `POST`            | `/api/contact`                       | Formulario de contacto. JSON validado con Zod, honeypot, mismo origen, límite de 10 KB y 5 envíos/10 min por IP.                                |
+| `GET`             | `/api/search?q=`                     | Busca proyectos y certificaciones del contenido activo; admite idioma y límite. 60 consultas/min por IP.                                        |
+| `POST`            | `/api/revalidate`                    | Revalidación firmada del CMS activo o webhook legado de Sanity.                                                                                 |
+| `GET/POST/DELETE` | `/api/admin/content`                 | CRUD editorial autenticado; los borradores permanecen privados por RLS.                                                                         |
+| `POST`            | `/api/admin/assets`                  | Carga autenticada de imágenes, documentos y audio hasta 10 MiB.                                                                                 |
+| `POST`            | `/api/admin/assets/video-upload`     | Emite un token TUS temporal y limitado a una ruta para un administrador; no recibe el archivo.                                                  |
+| `POST`            | `validate-project-video` (Supabase)  | Verifica firma, tamaño y duración del MP4 ya almacenado y registra sus metadatos.                                                               |
+| `GET`             | `/api/health`                        | Sonda de disponibilidad.                                                                                                                        |
+| `GET`             | `/api/likes?slugs=`                  | Conteos de me gusta (`{ enabled, counts }`). 120 lecturas/min por IP.                                                                           |
+| `POST`            | `/api/likes`                         | `{ slug, action: "like" \| "unlike" }`, solo proyectos publicados. 30 votos/min por IP.                                                         |
+| `GET`             | `/api/og` · `/api/og/project/[slug]` | Imágenes 1200 × 630 para compartir (portada y cada proyecto), en `?lang=es\|en`.                                                                |
+| `GET`             | `/api/auth/linkedin`                 | Inicia sesión con LinkedIn (OpenID Connect, `state` anti-CSRF).                                                                                 |
+| `POST`            | `/api/recommendations`               | Guarda en Supabase una recomendación pendiente; exige sesión firmada de LinkedIn. 3 envíos/10 min por IP.                                       |
 
 Los errores siguen el formato `{ "error": "codigo", "message": "…", ...detalles }`.
 
@@ -359,9 +359,9 @@ Los errores siguen el formato `{ "error": "codigo", "message": "…", ...detalle
 | `npm run format`         | Prettier                                                     |
 | `npm test`               | Pruebas unitarias (Vitest)                                   |
 | `npm run test:e2e`       | Pruebas E2E (Playwright) sobre el build de producción        |
-| `npm run typegen`        | (Legado) Extrae el esquema y regenera `src/sanity/types.ts`   |
-| `npm run seed`           | (Legado) Carga el contenido inicial en Sanity                  |
-| `npm run seed:token`     | (Legado) Igual, con `SANITY_API_WRITE_TOKEN`                  |
+| `npm run typegen`        | (Legado) Extrae el esquema y regenera `src/sanity/types.ts`  |
+| `npm run seed`           | (Legado) Carga el contenido inicial en Sanity                |
+| `npm run seed:token`     | (Legado) Igual, con `SANITY_API_WRITE_TOKEN`                 |
 | `npm run globe:generate` | Regenera la máscara de continentes del globo                 |
 
 Las pruebas E2E levantan `next start` automáticamente; ejecuta antes el build:
