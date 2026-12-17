@@ -1,19 +1,18 @@
 .frame {
   position: fixed;
   z-index: 0;
-  inset: 0 auto auto 0;
+  inset: 0 auto 0 0;
   width: min(56vw, 46rem);
-  height: 100svh;
-  overflow: hidden;
+  overflow: clip;
   pointer-events: none;
   background: transparent;
   -webkit-mask-image:
-    linear-gradient(90deg, #000 0%, #000 48%, transparent 100%),
-    linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+    linear-gradient(90deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 7%, #000 86%, transparent 100%);
   -webkit-mask-composite: source-in;
   mask-image:
-    linear-gradient(90deg, #000 0%, #000 48%, transparent 100%),
-    linear-gradient(180deg, #000 0%, #000 84%, transparent 100%);
+    linear-gradient(90deg, #000 0%, #000 54%, transparent 100%),
+    linear-gradient(180deg, transparent 0%, #000 7%, #000 86%, transparent 100%);
   mask-composite: intersect;
 }
 
@@ -58,8 +57,8 @@
   transition: opacity 160ms ease-out;
 }
 
-.darkLayer[data-ready='true'] .canvas,
-.lightLayer[data-ready='true'] .canvas {
+.darkLayer[data-ready='true'][data-renderer='webgl'] .canvas,
+.lightLayer[data-ready='true'][data-renderer='webgl'] .canvas {
   opacity: 1;
 }
 

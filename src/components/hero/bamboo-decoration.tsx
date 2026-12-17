@@ -5,6 +5,17 @@ import Image from 'next/image'
 
 import styles from './bamboo-decoration.module.css'
 
+// Easy-to-tune wind parameters (the leaf amplitudes are CSS pixels).
+const STEM_TILT_DEGREES = 2.1
+const LEAF_SWAY_PIXELS = 23
+const LEAF_FLUTTER_PIXELS = 4.5
+const BASE_WIND_CYCLE_SECONDS = 10
+const GUST_ENVELOPE_SECONDS = 20
+const LEAF_FLUTTER_CYCLE_SECONDS = 3.4
+const CALM_WIND_INTENSITY = 0.16
+const PLANT_REACH = 0.58
+const OVERSCAN_SCALE = 0.96
+
 const VERTEX_SHADER = `
 attribute vec2 aPosition;
 varying vec2 vUv;
@@ -18,14 +29,29 @@ precision mediump float;
 uniform sampler2D uTexture;
 uniform vec2 uScale;
 uniform vec2 uOffset;
+uniform vec2 uResolution;
 uniform float uTime;
+uniform float uStemTilt;
+uniform float uLeafSway;
+uniform float uLeafFlutter;
+uniform float uCalmWind;
+uniform float uPlantReach;
 uniform float uAnimate;
 varying vec2 vUv;
 void main() {
   vec2 uv = uOffset + vUv * uScale;
-  float reach = pow(vUv.x, 1.65);
-  float phase = uTime * 0.56 + vUv.y * 4.4 + sin(vUv.y * 8.2) * 0.34;
-  float sway = sin(phase) * 0.0065 * reach * uAnimate;
+  float height = vUv.y;
+  float reach = pow(clamp(vUv.x / uPlantReach, 0.0, 1.0), 1.15);
+  float slowPhase = uTime * 6.2831853 / ${BASE_WIND_CYCLE_SECONDS}.0
+    + height * 3.7 + sin(height * 10.4) * 0.32 + vUv.x * 2.1;
+  float gustPhase = uTime * 6.2831853 / ${GUST_ENVELOPE_SECONDS}.0 + height * 1.35;
+  float gust = uCalmWind + (1.0 - uCalmWind) * (0.5 + 0.5 * sin(gustPhase));
+  float flutterPhase = uTime * 6.2831853 / ${LEAF_FLUTTER_CYCLE_SECONDS}
+    + height * 10.8 + vUv.x * 13.0 + sin(vUv.x * 18.0 + height * 5.0) * 0.4;
+  float stemSway = sin(slowPhase) * height * tan(uStemTilt) * uResolution.y;
+  float leafSway = (sin(slowPhase) * uLeafSway
+    + sin(flutterPhase) * uLeafFlutter) * reach * gust;
+  float sway = (stemSway + leafSway) * uAnimate / uResolution.x;
   vec4 color = texture2D(uTexture, vec2(uv.x - sway, uv.y));
   gl_FragColor = vec4(color.rgb * color.a, color.a);
 }`
@@ -61,36 +87,44 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
       powerPreference: 'low-power',
     })
     if (!gl) {
-      host.dataset.fallback = 'true'
       return
     }
 
     const vertexShader = compileShader(gl, gl.VERTEX_SHADER, VERTEX_SHADER)
     const fragmentShader = compileShader(gl, gl.FRAGMENT_SHADER, FRAGMENT_SHADER)
     if (!vertexShader || !fragmentShader) {
-      host.dataset.fallback = 'true'
+      if (vertexShader) gl.deleteShader(vertexShader)
+      if (fragmentShader) gl.deleteShader(fragmentShader)
       return
     }
 
     const program = gl.createProgram()
     if (!program) {
-      host.dataset.fallback = 'true'
+      gl.deleteShader(vertexShader)
+      gl.deleteShader(fragmentShader)
       return
     }
     gl.attachShader(program, vertexShader)
     gl.attachShader(program, fragmentShader)
     gl.linkProgram(program)
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-      host.dataset.fallback = 'true'
+      gl.deleteProgram(program)
+      gl.deleteShader(vertexShader)
+      gl.deleteShader(fragmentShader)
       return
     }
 
     const buffer = gl.createBuffer()
     const texture = gl.createTexture()
     if (!buffer || !texture) {
-      host.dataset.fallback = 'true'
+      if (buffer) gl.deleteBuffer(buffer)
+      if (texture) gl.deleteTexture(texture)
+      gl.deleteProgram(program)
+      gl.deleteShader(vertexShader)
+      gl.deleteShader(fragmentShader)
       return
     }
+    host.dataset.renderer = 'webgl'
 
     gl.useProgram(program)
     gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
@@ -107,7 +141,13 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
     gl.uniform1i(gl.getUniformLocation(program, 'uTexture'), 0)
     const scaleLocation = gl.getUniformLocation(program, 'uScale')
     const offsetLocation = gl.getUniformLocation(program, 'uOffset')
+    const resolutionLocation = gl.getUniformLocation(program, 'uResolution')
     const timeLocation = gl.getUniformLocation(program, 'uTime')
+    const stemTiltLocation = gl.getUniformLocation(program, 'uStemTilt')
+    const leafSwayLocation = gl.getUniformLocation(program, 'uLeafSway')
+    const leafFlutterLocation = gl.getUniformLocation(program, 'uLeafFlutter')
+    const calmWindLocation = gl.getUniformLocation(program, 'uCalmWind')
+    const plantReachLocation = gl.getUniformLocation(program, 'uPlantReach')
     const animateLocation = gl.getUniformLocation(program, 'uAnimate')
 
     const image = new window.Image()
@@ -119,7 +159,7 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
     let active = false
     const motion = window.matchMedia('(prefers-reduced-motion: reduce)')
 
-    const draw = (time: number) => {
+    const draw = (time: number, animate: boolean) => {
       if (!ready) return
       const rect = host.getBoundingClientRect()
       const ratio = Math.min(window.devicePixelRatio || 1, 1.5)
@@ -137,13 +177,18 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
       let scaleY = 1
       if (viewRatio > imageRatio) scaleY = imageRatio / viewRatio
       else scaleX = viewRatio / imageRatio
-      // A little crop at the far edge is overscan for the moving mesh.
-      scaleX *= 0.99
-      scaleY *= 0.99
+      scaleX *= OVERSCAN_SCALE
+      scaleY *= OVERSCAN_SCALE
       gl.uniform2f(scaleLocation, scaleX, scaleY)
-      gl.uniform2f(offsetLocation, 0, 0)
+      gl.uniform2f(offsetLocation, 0, (1 - scaleY) / 2)
+      gl.uniform2f(resolutionLocation, rect.width, rect.height)
       gl.uniform1f(timeLocation, time / 1000)
-      gl.uniform1f(animateLocation, motion.matches ? 0 : 1)
+      gl.uniform1f(stemTiltLocation, (STEM_TILT_DEGREES * Math.PI) / 180)
+      gl.uniform1f(leafSwayLocation, LEAF_SWAY_PIXELS)
+      gl.uniform1f(leafFlutterLocation, LEAF_FLUTTER_PIXELS)
+      gl.uniform1f(calmWindLocation, CALM_WIND_INTENSITY)
+      gl.uniform1f(plantReachLocation, PLANT_REACH)
+      gl.uniform1f(animateLocation, animate ? 1 : 0)
       gl.clearColor(0, 0, 0, 0)
       gl.clear(gl.COLOR_BUFFER_BIT)
       gl.drawArrays(gl.TRIANGLE_STRIP, 0, 4)
@@ -156,7 +201,7 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
     }
     const tick = (time: number) => {
       if (!running) return
-      draw(time)
+      draw(time, true)
       frame = requestAnimationFrame(tick)
     }
     const sync = () => {
@@ -170,7 +215,7 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
         frame = requestAnimationFrame(tick)
       } else if (!shouldRun && running) {
         stop()
-        draw(0)
+        draw(performance.now(), false)
       }
       if (ready) host.dataset.active = String(active)
     }
@@ -181,7 +226,7 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
       gl.bindTexture(gl.TEXTURE_2D, texture)
       gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, image)
       ready = true
-      draw(0)
+      draw(0, false)
       sync()
     }
     image.src = src
@@ -193,7 +238,7 @@ function BambooCanvas({ src, dark }: { src: string; dark: boolean }) {
       sync()
     })
     intersection.observe(host)
-    const resize = new ResizeObserver(() => draw(performance.now()))
+    const resize = new ResizeObserver(() => draw(performance.now(), running))
     resize.observe(host)
     const themeObserver = new MutationObserver(sync)
     themeObserver.observe(document.documentElement, {
@@ -249,4 +294,3 @@ export function BambooDecoration() {
     </>
   )
 }
-
