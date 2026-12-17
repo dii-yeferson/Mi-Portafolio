@@ -86,21 +86,21 @@ export default async function RootLayout({ children, params }: LayoutProps<'/[la
         <BambooDecoration />
         <div className="relative z-[1]">
           <I18nProvider lang={locale}>
-          <AmbientSoundProvider config={music}>
-            <MotionProvider>
-              <a
-                href="#contenido"
-                className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[70] focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:font-bold focus:text-background"
-              >
-                {t.common.skipToContent}
-              </a>
-              <SiteHeader />
-              <main id="contenido">{children}</main>
-              <SiteFooter settings={settings} lang={locale} />
-              <PointerSpotlight />
-              <SmoothScroll />
-            </MotionProvider>
-          </AmbientSoundProvider>
+            <AmbientSoundProvider config={music}>
+              <MotionProvider>
+                <a
+                  href="#contenido"
+                  className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[70] focus:rounded-full focus:bg-foreground focus:px-4 focus:py-2 focus:font-bold focus:text-background"
+                >
+                  {t.common.skipToContent}
+                </a>
+                <SiteHeader />
+                <main id="contenido">{children}</main>
+                <SiteFooter settings={settings} lang={locale} />
+                <PointerSpotlight />
+                <SmoothScroll />
+              </MotionProvider>
+            </AmbientSoundProvider>
           </I18nProvider>
         </div>
       </body>
