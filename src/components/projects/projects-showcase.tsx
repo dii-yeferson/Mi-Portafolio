@@ -5,12 +5,11 @@ import { useState } from 'react'
 
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useI18n } from '@/i18n/client'
-import { projectCategoryLabel } from '@/i18n/labels'
-import { PROJECT_CATEGORIES, type ProjectCategory } from '@/lib/taxonomy'
+import type { ContentCategory } from '@/lib/content/types'
 
 import { FeaturedProject, ProjectCard, type ProjectCardData } from './project-card'
 
-type Filter = 'all' | ProjectCategory
+type Filter = 'all' | string
 
 /**
  * Catálogo de proyectos (FR-05): en «Todos» el proyecto insignia ocupa el
@@ -19,9 +18,11 @@ type Filter = 'all' | ProjectCategory
  */
 export function ProjectsShowcase({
   projects,
+  categories = [],
   limit,
 }: {
   projects: ProjectCardData[]
+  categories?: ContentCategory[]
   limit?: number
 }) {
   const { lang, t } = useI18n()
@@ -29,13 +30,14 @@ export function ProjectsShowcase({
   // Solo las categorías que tienen proyectos: ningún filtro lleva a una lista vacía.
   const filters: { value: Filter; label: string }[] = [
     { value: 'all', label: t.projects.all },
-    ...PROJECT_CATEGORIES.filter(({ value }) =>
-      projects.some((project) => project.category.includes(value)),
-    ).map(({ value }) => ({ value, label: projectCategoryLabel(value, lang) })),
+    ...categories.map((category) => ({
+      value: category.id,
+      label: lang === 'en' ? category.name_en : category.name_es,
+    })),
   ]
   const featured = filter === 'all' ? projects.find((project) => project.featured) : undefined
   const filtered = projects.filter(
-    (project) => project !== featured && (filter === 'all' || project.category.includes(filter)),
+    (project) => project !== featured && (filter === 'all' || project.categoryIds.includes(filter)),
   )
   const grid = limit ? filtered.slice(0, limit) : filtered
 

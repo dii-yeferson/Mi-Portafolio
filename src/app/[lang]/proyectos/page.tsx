@@ -7,7 +7,12 @@ import { PageHero } from '@/components/ui/page-hero'
 import { isLocale } from '@/i18n/config'
 import { getDictionary } from '@/i18n'
 import { buildPageMetadata } from '@/lib/seo'
-import { getProjects, getSiteSettings, getSocialLinks } from '@/lib/content/data'
+import {
+  getProjectCategories,
+  getProjects,
+  getSiteSettings,
+  getSocialLinks,
+} from '@/lib/content/data'
 
 export async function generateMetadata({
   params,
@@ -22,8 +27,9 @@ export default async function ProjectsPage({ params }: PageProps<'/[lang]/proyec
   const { lang } = await params
   if (!isLocale(lang)) notFound()
   const t = getDictionary(lang)
-  const [projects, settings, socialLinks] = await Promise.all([
+  const [projects, categories, settings, socialLinks] = await Promise.all([
     getProjects(lang),
+    getProjectCategories(),
     getSiteSettings(lang),
     getSocialLinks(lang),
   ])
@@ -38,7 +44,7 @@ export default async function ProjectsPage({ params }: PageProps<'/[lang]/proyec
       />
       <section aria-label={t.projects.catalog} className="pb-24 lg:pb-32">
         <div className="container-page">
-          <ProjectsShowcase projects={projects} />
+          <ProjectsShowcase projects={projects} categories={categories} />
         </div>
       </section>
       <ContactSection settings={settings} socialLinks={socialLinks} lang={lang} />

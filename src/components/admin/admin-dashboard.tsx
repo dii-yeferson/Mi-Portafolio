@@ -33,6 +33,7 @@ import { DetailedError, Upload as TusUpload } from 'tus-js-client'
 import { isSupportedProjectVideoSize, validateProjectVideo } from '@/lib/content/media-validation'
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { getSupabasePublicConfig } from '@/lib/supabase/config'
+import { CategoryAssignmentEditor, CategoryManager } from './category-tools'
 
 type Resource =
   | 'projects'
@@ -42,6 +43,7 @@ type Resource =
   | 'ambient_music'
   | 'site_settings'
   | 'media'
+type Section = Resource | 'panel' | 'categories'
 type MediaReference = {
   url?: string
   path?: string
@@ -106,10 +108,11 @@ type MediaAsset = {
   metadata: { originalName?: string } | null
 }
 
-const sections: { id: Resource | 'panel'; label: string; icon: typeof LayoutDashboard }[] = [
+const sections: { id: Section; label: string; icon: typeof LayoutDashboard }[] = [
   { id: 'panel', label: 'Panel', icon: LayoutDashboard },
   { id: 'projects', label: 'Proyectos', icon: FolderKanban },
   { id: 'certifications', label: 'Certificaciones', icon: Award },
+  { id: 'categories', label: 'Categorías', icon: FolderKanban },
   { id: 'social_links', label: 'Enlaces sociales', icon: Share2 },
   { id: 'recommendations', label: 'Recomendaciones', icon: MessageSquareQuote },
   { id: 'ambient_music', label: 'Música', icon: Music2 },
@@ -124,7 +127,6 @@ const fields: Record<Exclude<Resource, 'media'>, Field[]> = {
     { label: 'Slug', path: 'slug', hint: 'Se usa en la dirección pública del proyecto.' },
     { label: 'Descripción breve', path: 'data.shortDescription', kind: 'long' },
     { label: 'Descripción breve en inglés', path: 'data.shortDescriptionEn', kind: 'long' },
-    { label: 'Categorías', path: 'data.category', kind: 'lines', hint: 'Una categoría por línea.' },
     {
       label: 'Tecnologías',
       path: 'data.technologies',
@@ -144,12 +146,6 @@ const fields: Record<Exclude<Resource, 'media'>, Field[]> = {
   certifications: [
     { label: 'Título', path: 'title' },
     { label: 'Emisor', path: 'data.issuer' },
-    {
-      label: 'Categoría',
-      path: 'data.category',
-      kind: 'text',
-      hint: 'Ej.: cloud, programming, data-science.',
-    },
     { label: 'Ícono', path: 'data.iconKey' },
     { label: 'Fecha de emisión', path: 'issue_date', kind: 'date' },
     { label: 'Vencimiento', path: 'data.expiresAt', kind: 'date' },
@@ -229,6 +225,7 @@ const defaults: Record<Exclude<Resource, 'media'>, Row> = {
     sort_order: 100,
     featured: false,
     likes_base: 0,
+    category_ids: [],
     data: { title: 'Nuevo proyecto', titleEn: '', category: [], technologies: [] },
   },
   certifications: {
@@ -237,6 +234,7 @@ const defaults: Record<Exclude<Resource, 'media'>, Row> = {
     status: 'draft',
     sort_order: 100,
     issue_date: null,
+    category_id: null,
     data: { issuer: '', category: 'other' },
   },
   social_links: {
@@ -313,7 +311,7 @@ function recordName(row: Row) {
 
 export function AdminDashboard({ email }: { email: string }) {
   const router = useRouter()
-  const [section, setSection] = useState<Resource | 'panel'>('panel')
+  const [section, setSection] = useState<Section>('panel')
   const [resource, setResource] = useState<Resource>('projects')
   const [rows, setRows] = useState<Row[]>([])
   const [selectedId, setSelectedId] = useState<string | null>(null)
@@ -422,11 +420,11 @@ export function AdminDashboard({ email }: { email: string }) {
   const projectVideo = draft?.data?.videoAsset
   const projectCoverImage = draft?.data?.coverImage
 
-  function openSection(next: Resource | 'panel') {
+  function openSection(next: Section) {
     setSection(next)
     setMessage('')
     setError('')
-    if (next !== 'panel') {
+    if (next !== 'panel' && next !== 'categories') {
       setResource(next)
       if (next === 'media') {
         setRows([])
@@ -822,7 +820,9 @@ export function AdminDashboard({ email }: { email: string }) {
           </nav>
         </div>
         <div className="mx-auto max-w-[1500px] p-4 sm:p-7 xl:p-9">
-          {section === 'panel' ? (
+          {section === 'categories' ? (
+            <CategoryManager />
+          ) : section === 'panel' ? (
             <>
               <div className="mb-7 flex flex-wrap items-end justify-between gap-4">
                 <div>
@@ -1194,6 +1194,27 @@ export function AdminDashboard({ email }: { email: string }) {
                           </select>
                         </label>
                       )}
+                      {resource === 'projects' ? (
+                        <div className="md:col-span-2">
+                          <CategoryAssignmentEditor
+                            type="projects"
+                            value={
+                              Array.isArray(draft.category_ids)
+                                ? (draft.category_ids as string[])
+                                : []
+                            }
+                            onChange={(category_ids) => setDraft({ ...draft, category_ids })}
+                          />
+                        </div>
+                      ) : resource === 'certifications' ? (
+                        <div className="md:col-span-2">
+                          <CategoryAssignmentEditor
+                            type="certifications"
+                            value={typeof draft.category_id === 'string' ? draft.category_id : null}
+                            onChange={(category_id) => setDraft({ ...draft, category_id })}
+                          />
+                        </div>
+                      ) : null}
                       {fields[resource as Exclude<Resource, 'media'>]?.map((field) => {
                         const value = getValue(draft, field.path)
                         const kind = field.kind ?? 'text'

@@ -4,16 +4,21 @@ import { useMemo, useState } from 'react'
 
 import { SegmentedControl } from '@/components/ui/segmented-control'
 import { useI18n } from '@/i18n/client'
-import { certificationCategoryLabel } from '@/i18n/labels'
 import { LOCALE_META } from '@/i18n/config'
-import { CERTIFICATION_CATEGORIES } from '@/lib/taxonomy'
+import type { ContentCategory } from '@/lib/content/types'
 
 import { CertificationsGrid, type CertificationView } from './certifications-grid'
 
 const ALL = 'all'
 
 /** Catálogo completo filtrable por categoría y entidad emisora (FR-07). */
-export function CertificationsCatalog({ certifications }: { certifications: CertificationView[] }) {
+export function CertificationsCatalog({
+  certifications,
+  categories,
+}: {
+  certifications: CertificationView[]
+  categories: ContentCategory[]
+}) {
   const { lang, t } = useI18n()
   const [category, setCategory] = useState<string>(ALL)
   const [issuer, setIssuer] = useState<string>(ALL)
@@ -27,16 +32,14 @@ export function CertificationsCatalog({ certifications }: { certifications: Cert
   )
   const options = [
     { value: ALL, label: t.certifications.all },
-    ...CERTIFICATION_CATEGORIES.filter(({ value }) =>
-      certifications.some((item) => item.category === value),
-    ).map(({ value }) => ({
-      value: value as string,
-      label: certificationCategoryLabel(value, lang),
+    ...categories.map((category) => ({
+      value: category.id,
+      label: lang === 'en' ? category.name_en : category.name_es,
     })),
   ]
   const visible = certifications.filter(
     (item) =>
-      (category === ALL || item.category === category) &&
+      (category === ALL || item.categoryId === category) &&
       (issuer === ALL || item.issuer === issuer),
   )
 
