@@ -1,6 +1,7 @@
 'use client'
 
 import { ArrowLeft, ArrowRight, Eye, EyeOff, LockKeyhole, ShieldCheck } from 'lucide-react'
+import Link from 'next/link'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 
@@ -34,12 +35,12 @@ export function AdminLogin() {
   return <main className="relative grid min-h-screen overflow-hidden bg-[#100f0e] text-[#f4eee7] lg:grid-cols-[1.05fr_.95fr]">
     <div aria-hidden="true" className="pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_at_20%_5%,rgba(178,119,73,.17),transparent_40%),radial-gradient(ellipse_at_90%_100%,rgba(115,75,48,.15),transparent_45%)]" />
     <section className="relative hidden min-h-screen flex-col justify-between border-r border-white/10 p-12 lg:flex xl:p-16">
-      <a href="/" className="inline-flex w-fit items-center gap-3 text-sm text-[#c8b8a8] transition hover:text-white"><ArrowLeft className="size-4"/>Volver al portafolio</a>
+      <Link href="/" className="inline-flex w-fit items-center gap-3 text-sm text-[#c8b8a8] transition hover:text-white"><ArrowLeft className="size-4"/>Volver al portafolio</Link>
       <div className="max-w-xl"><span className="grid size-14 place-items-center rounded-2xl border border-[#c48d5d]/45 bg-[#be895e]/10 font-serif text-2xl text-[#edbd92]">Y</span><p className="mt-8 text-xs uppercase tracking-[.25em] text-[#b78e6c]">Espacio privado</p><h1 className="mt-4 font-serif text-6xl leading-[1.04]">Tu trabajo,<br/><span className="italic text-[#d7a477]">bien presentado.</span></h1><p className="mt-6 max-w-md text-base leading-7 text-[#a99d92]">Gestiona proyectos, certificaciones y contenido de tu portafolio desde un solo lugar.</p></div>
       <div className="flex items-center gap-3 text-xs text-[#91857b]"><ShieldCheck className="size-4 text-[#bf986f]"/>Acceso protegido · Solo administradores autorizados</div>
     </section>
     <section className="relative flex min-h-screen items-center justify-center px-5 py-12 sm:px-10">
-      <a href="/" className="absolute left-5 top-6 inline-flex items-center gap-2 text-sm text-[#b5a89c] lg:hidden"><ArrowLeft className="size-4"/>Portafolio</a>
+      <Link href="/" className="absolute left-5 top-6 inline-flex items-center gap-2 text-sm text-[#b5a89c] lg:hidden"><ArrowLeft className="size-4"/>Portafolio</Link>
       <div className="w-full max-w-[440px]">
         <div className="mb-8 flex items-center gap-3 lg:hidden"><span className="grid size-11 place-items-center rounded-xl border border-[#c48d5d]/45 bg-[#be895e]/10 font-serif text-xl text-[#edbd92]">Y</span><span><strong className="block font-serif text-xl">Yeferson</strong><small className="text-xs text-[#9d9288]">Panel de administración</small></span></div>
         <div className="rounded-[28px] border border-white/10 bg-[#191715]/90 p-6 shadow-[0_30px_100px_rgba(0,0,0,.45)] sm:p-9">
@@ -60,4 +61,5 @@ export function AdminLogin() {
     </section>
   </main>
 }
+
 
