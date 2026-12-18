@@ -57,18 +57,18 @@ export default async function AboutPage({ params }: PageProps<'/[lang]/sobre-mi'
         <div className="container-page grid grid-cols-1 gap-4 lg:grid-cols-2">
           {hasEducation ? (
             <div className="surface-card spotlight reveal p-8">
-              <h2 className="label mb-7">{t.about.education}</h2>
+              <h2 className="label mb-7">{settings?.educationTitle || t.about.education}</h2>
               <Timeline settings={settings} lang={lang} section="education" />
             </div>
           ) : null}
           {hasExperience ? (
             <div className="surface-card spotlight reveal p-8">
-              <h2 className="label mb-7">{t.about.experience}</h2>
+              <h2 className="label mb-7">{settings?.experienceTitle || t.about.experience}</h2>
               <Timeline settings={settings} lang={lang} section="experience" />
             </div>
           ) : null}
           <div className="surface-card spotlight reveal p-8">
-            <h2 className="label mb-7">{t.about.stack}</h2>
+            <h2 className="label mb-7">{settings?.toolsTitle || t.about.stack}</h2>
             <div className="space-y-6">
               {skillGroups.map((group) => (
                 <div key={group._key}>

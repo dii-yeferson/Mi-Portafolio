@@ -286,6 +286,9 @@ function toSettings(data: Json, lang: Locale): SiteSettingsData {
         skills: strings(item.skills),
       }
     }),
+    educationTitle: nullableString(localized(data, 'educationTitle', lang)),
+    experienceTitle: nullableString(localized(data, 'experienceTitle', lang)),
+    toolsTitle: nullableString(localized(data, 'toolsTitle', lang)),
     principles: principles.map((value, index) => {
       const item = record(value)
       return {

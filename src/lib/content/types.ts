@@ -70,6 +70,9 @@ export type SiteSettings = {
     descriptionEn?: string | null
   }> | null
   skillGroups: Array<{ _key: string; title: string; skills: string[] }> | null
+  educationTitle: string | null
+  experienceTitle: string | null
+  toolsTitle: string | null
   principles: Array<{ _key: string; title: string; description: string | null }> | null
   aboutCopy: SectionCopy | null
   projectsCopy: SectionCopy | null

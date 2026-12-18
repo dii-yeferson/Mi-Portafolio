@@ -163,6 +163,9 @@ export function getDemoSiteSettings(lang: Locale): SiteSettings {
       title: pick(group.title, lang),
       skills: group.skills,
     })),
+    educationTitle: null,
+    experienceTitle: null,
+    toolsTitle: null,
     principles: profile.principles.map((principle) => ({
       _key: principle._key,
       title: pick(principle.title, lang),
