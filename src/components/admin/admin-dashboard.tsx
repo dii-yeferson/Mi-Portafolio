@@ -34,6 +34,7 @@ import { isSupportedProjectVideoSize, validateProjectVideo } from '@/lib/content
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { getSupabasePublicConfig } from '@/lib/supabase/config'
 import { CategoryAssignmentEditor, CategoryManager } from './category-tools'
+import { ProfileContentEditor } from './profile-content-editor'
 
 type Resource =
   | 'projects'
@@ -197,6 +198,36 @@ const fields: Record<Exclude<Resource, 'media'>, Field[]> = {
     { label: 'Usuario de GitHub', path: 'data.githubUsername' },
     { label: 'Sobre mí: título', path: 'data.aboutCopy.title' },
     { label: 'Sobre mí: descripción', path: 'data.aboutCopy.description', kind: 'long' },
+    {
+      label: 'Título de Formación (español)',
+      path: 'data.educationTitle',
+      hint: 'Por defecto: Formación.',
+    },
+    {
+      label: 'Título de Formación (inglés)',
+      path: 'data.educationTitleEn',
+      hint: 'Por defecto: Education.',
+    },
+    {
+      label: 'Título de experiencia o actividad (español)',
+      path: 'data.experienceTitle',
+      hint: 'Por defecto: Trayectoria.',
+    },
+    {
+      label: 'Título de experiencia o actividad (inglés)',
+      path: 'data.experienceTitleEn',
+      hint: 'Por defecto: Journey.',
+    },
+    {
+      label: 'Título de herramientas o tecnologías (español)',
+      path: 'data.toolsTitle',
+      hint: 'Por defecto: Tecnologías.',
+    },
+    {
+      label: 'Título de herramientas o tecnologías (inglés)',
+      path: 'data.toolsTitleEn',
+      hint: 'Por defecto: Technologies.',
+    },
     { label: 'Proyectos: título', path: 'data.projectsCopy.title' },
     { label: 'Proyectos: descripción', path: 'data.projectsCopy.description', kind: 'long' },
     { label: 'Certificaciones: título', path: 'data.certificationsCopy.title' },
@@ -1284,6 +1315,12 @@ export function AdminDashboard({ email }: { email: string }) {
                         )
                       })}
                     </div>
+                    {resource === 'site_settings' && draft.data ? (
+                      <ProfileContentEditor
+                        data={draft.data}
+                        onChange={(data) => setDraft({ ...draft, data })}
+                      />
+                    ) : null}
                     {resource === 'projects' ? (
                       <div className="mt-6 space-y-5 border-t border-white/10 pt-5">
                         <div>

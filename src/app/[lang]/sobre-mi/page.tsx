@@ -28,6 +28,7 @@ export default async function AboutPage({ params }: PageProps<'/[lang]/sobre-mi'
   const [settings, socialLinks] = await Promise.all([getSiteSettings(lang), getSocialLinks(lang)])
   const skillGroups = settings?.skillGroups ?? []
   const principles = settings?.principles ?? []
+  const hasEducation = (settings?.education?.length ?? 0) > 0
   const hasExperience = (settings?.experience?.length ?? 0) > 0
 
   return (
@@ -54,12 +55,20 @@ export default async function AboutPage({ params }: PageProps<'/[lang]/sobre-mi'
 
       <section aria-label={t.about.journey} className="pb-24 lg:pb-28">
         <div className="container-page grid grid-cols-1 gap-4 lg:grid-cols-2">
+          {hasEducation ? (
+            <div className="surface-card spotlight reveal p-8">
+              <h2 className="label mb-7">{settings?.educationTitle || t.about.education}</h2>
+              <Timeline settings={settings} lang={lang} section="education" />
+            </div>
+          ) : null}
+          {hasExperience ? (
+            <div className="surface-card spotlight reveal p-8">
+              <h2 className="label mb-7">{settings?.experienceTitle || t.about.experience}</h2>
+              <Timeline settings={settings} lang={lang} section="experience" />
+            </div>
+          ) : null}
           <div className="surface-card spotlight reveal p-8">
-            <h2 className="label mb-7">{hasExperience ? t.about.journey : t.about.education}</h2>
-            <Timeline settings={settings} lang={lang} />
-          </div>
-          <div className="surface-card spotlight reveal p-8">
-            <h2 className="label mb-7">{t.about.stack}</h2>
+            <h2 className="label mb-7">{settings?.toolsTitle || t.about.stack}</h2>
             <div className="space-y-6">
               {skillGroups.map((group) => (
                 <div key={group._key}>

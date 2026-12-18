@@ -253,10 +253,13 @@ function toSettings(data: Json, lang: Locale): SiteSettingsData {
       return {
         _key: string(item._key, `education-${index}`),
         institution: string(item.institution),
+        institutionUrl: nullableString(item.institutionUrl),
+        level: nullableString(localized(item, 'level', lang)),
         program: localized(item, 'program', lang),
         startYear: typeof item.startYear === 'number' ? item.startYear : null,
         endYear: typeof item.endYear === 'number' ? item.endYear : null,
         description: nullableString(localized(item, 'description', lang)),
+        descriptionEn: nullableString(item.descriptionEn),
         image: contentImage(item.image),
       }
     }),
@@ -265,12 +268,14 @@ function toSettings(data: Json, lang: Locale): SiteSettingsData {
       return {
         _key: string(item._key, `experience-${index}`),
         kind: string(item.kind, 'work') as
-          'freelance' | 'internship' | 'research' | 'volunteer' | 'work',
+          'freelance' | 'internship' | 'research' | 'volunteer' | 'work' | 'project',
         role: localized(item, 'role', lang),
         organization: string(item.organization),
+        organizationUrl: nullableString(item.organizationUrl),
         startDate: string(item.startDate),
         endDate: nullableString(string(item.endDate)),
         description: nullableString(localized(item, 'description', lang)),
+        descriptionEn: nullableString(item.descriptionEn),
       }
     }),
     skillGroups: skillGroups.map((value, index) => {
@@ -281,6 +286,9 @@ function toSettings(data: Json, lang: Locale): SiteSettingsData {
         skills: strings(item.skills),
       }
     }),
+    educationTitle: nullableString(localized(data, 'educationTitle', lang)),
+    experienceTitle: nullableString(localized(data, 'experienceTitle', lang)),
+    toolsTitle: nullableString(localized(data, 'toolsTitle', lang)),
     principles: principles.map((value, index) => {
       const item = record(value)
       return {

@@ -77,6 +77,8 @@ export const DEMO_PROFILE = {
     {
       _key: 'tecsup',
       institution: 'Tecsup',
+      institutionUrl: null,
+      level: null,
       program: { es: 'Big Data y Ciencia de Datos', en: 'Big Data and Data Science' },
       description: {
         es: 'Ingeniería de datos, analítica, machine learning y visualización.',
@@ -147,6 +149,8 @@ export function getDemoSiteSettings(lang: Locale): SiteSettings {
     education: profile.education.map((item) => ({
       _key: item._key,
       institution: item.institution,
+      institutionUrl: null,
+      level: null,
       program: pick(item.program, lang),
       startYear: null,
       endYear: null,
@@ -159,6 +163,9 @@ export function getDemoSiteSettings(lang: Locale): SiteSettings {
       title: pick(group.title, lang),
       skills: group.skills,
     })),
+    educationTitle: null,
+    experienceTitle: null,
+    toolsTitle: null,
     principles: profile.principles.map((principle) => ({
       _key: principle._key,
       title: pick(principle.title, lang),

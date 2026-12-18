@@ -48,12 +48,16 @@ export function AboutSection({ settings, lang }: { settings: SiteSettings; lang:
 
         <div className="mt-12 grid grid-cols-1 gap-12 lg:grid-cols-[1.1fr_1fr] lg:gap-16">
           <div className="reveal">
-            <p className="label mb-6">{hasExperience ? t.journey : t.education}</p>
+            <p className="label mb-6">
+              {hasExperience
+                ? settings?.experienceTitle || t.journey
+                : settings?.educationTitle || t.education}
+            </p>
             <Timeline settings={settings} lang={lang} />
           </div>
           {skillGroups.length > 0 ? (
             <div className="reveal">
-              <p className="label mb-6">{t.stack}</p>
+              <p className="label mb-6">{settings?.toolsTitle || t.stack}</p>
               <div className="space-y-6">
                 {skillGroups.map((group) => (
                   <div key={group._key}>
