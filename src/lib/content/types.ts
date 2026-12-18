@@ -50,19 +50,24 @@ export type SiteSettings = {
     _key: string
     institution: string
     program: string
+    level: string | null
+    institutionUrl: string | null
     startYear: number | null
     endYear: number | null
     description: string | null
+    descriptionEn?: string | null
     image: ContentImage | null
   }> | null
   experience: Array<{
     _key: string
-    kind: 'freelance' | 'internship' | 'research' | 'volunteer' | 'work'
+    kind: 'freelance' | 'internship' | 'research' | 'volunteer' | 'work' | 'project'
     role: string
     organization: string
+    organizationUrl: string | null
     startDate: string
     endDate: string | null
     description: string | null
+    descriptionEn?: string | null
   }> | null
   skillGroups: Array<{ _key: string; title: string; skills: string[] }> | null
   principles: Array<{ _key: string; title: string; description: string | null }> | null

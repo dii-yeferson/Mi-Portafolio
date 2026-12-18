@@ -34,6 +34,7 @@ import { isSupportedProjectVideoSize, validateProjectVideo } from '@/lib/content
 import { createSupabaseBrowserClient } from '@/lib/supabase/browser'
 import { getSupabasePublicConfig } from '@/lib/supabase/config'
 import { CategoryAssignmentEditor, CategoryManager } from './category-tools'
+import { ProfileContentEditor } from './profile-content-editor'
 
 type Resource =
   | 'projects'
@@ -1284,6 +1285,12 @@ export function AdminDashboard({ email }: { email: string }) {
                         )
                       })}
                     </div>
+                    {resource === 'site_settings' && draft.data ? (
+                      <ProfileContentEditor
+                        data={draft.data}
+                        onChange={(data) => setDraft({ ...draft, data })}
+                      />
+                    ) : null}
                     {resource === 'projects' ? (
                       <div className="mt-6 space-y-5 border-t border-white/10 pt-5">
                         <div>
